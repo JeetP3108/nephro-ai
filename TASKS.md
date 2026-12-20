@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phases 0, 1, and 3 are complete. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0, 1, 3, 4, and 5 are complete. Later phases stay open until their code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -42,11 +42,18 @@ Checklist for Phases 0–12. Phases 0, 1, and 3 are complete. Later phases stay 
 
 ## Phase 4 — Streamlit playground
 
-- [ ] Add a Streamlit client that consumes FastAPI
+- [x] Add a Streamlit client that consumes FastAPI
+- [x] Add typed `httpx` client, synthetic in-memory samples, thresholded prediction, and researcher feedback
+- [x] Show Demo Mode, research-only labels, session comparison, and backend history
+- [x] Add pytest coverage and pass `ruff check`
 
 ## Phase 5 — Plotly Dash evaluation analytics
 
-- [ ] Add Dash charts over stored evaluation runs only
+- [x] Add Dash charts over stored evaluation runs only
+- [x] Add operational KPI cards, latency/confidence charts, and a filterable predictions table
+- [x] Show an honest empty state when no verified held-out evaluation runs exist
+- [x] Display researcher feedback agreement/disagreement signals
+- [x] Add pytest coverage and pass `ruff check`
 
 ## Phase 6 — MLflow registry
 

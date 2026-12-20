@@ -2,7 +2,7 @@
 
 Research-only medical AI model exploration and evaluation workbench.
 
-FastAPI owns business logic, inference, validation, and persistence. The React/TypeScript workbench consumes this API. Streamlit and Plotly Dash remain later-phase clients.
+FastAPI owns business logic, inference, validation, and persistence. The React/TypeScript workbench, Streamlit playground, and Plotly Dash analytics dashboard consume this API.
 
 This project does **not** claim clinical validation, HIPAA compliance, FDA approval, or GxP certification. Predictions are for research exploration only.
 
@@ -14,7 +14,9 @@ This project does **not** claim clinical validation, HIPAA compliance, FDA appro
 | 1 — FastAPI backend, schema, tests | Complete | API, Alembic migration, demo adapter, pytest suite |
 | 2 — TensorFlow / VGG16 and Grad-CAM | Planned | Adapter swap behind the existing API contract |
 | 3 — React / TypeScript enterprise UI | Complete | Vite workbench, typed API client, Vitest suite |
-| 4–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
+| 4 — Streamlit playground | Complete | FastAPI client, synthetic samples, session comparison |
+| 5 — Plotly Dash evaluation analytics | Complete | Operational charts, honest evaluation empty states, feedback signals |
+| 6–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Implemented in Phases 0–1
 
@@ -47,11 +49,26 @@ No verified trained artifact is loaded in this release. Demo outputs are determi
 - Honest empty evaluation states, research-only disclaimers, and a persistent Demo Mode badge
 - Vitest + React Testing Library coverage for API errors, explorer rendering, feedback validation, and empty evaluation
 
-## Planned after Phase 3
+### Phase 4
+
+- Streamlit experimentation playground in `streamlit_app/`
+- Typed `httpx` client for FastAPI using `NEPHROAI_API_BASE_URL`
+- JPEG/PNG/WebP upload plus in-memory synthetic research test patterns
+- Model selector, confidence threshold, live prediction, probability chart, and researcher feedback
+- Session comparison table and recent backend prediction history
+- Persistent Demo Mode / API readiness badges and a research-only disclaimer
+
+### Phase 5
+
+- Plotly Dash dashboard in `dash_app/`
+- Operational KPI cards, confidence and latency distributions, review-flag breakdown, and a filterable predictions table
+- Evaluation and model comparison charts only when FastAPI stores verified held-out runs
+- Honest empty state when no evaluation metrics exist: metrics are never fabricated
+- Researcher feedback agreement/disagreement signals from `GET /api/v1/feedback`
+
+## Planned after Phase 5
 
 - Phase 2: TensorFlow/VGG16 adapter and Grad-CAM behind the existing `ModelAdapter` contract
-- Phase 4: Streamlit playground
-- Phase 5: Plotly Dash evaluation analytics
 - Phase 6: MLflow model registry
 - Phase 7: Evaluation pipeline that stores real metrics only
 - Phase 8: Prometheus and Grafana
@@ -99,6 +116,48 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+```
+
+## Run the Streamlit playground
+
+Start the backend first, then:
+
+```bash
+cd streamlit_app
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+export NEPHROAI_API_BASE_URL=http://localhost:8000
+streamlit run app.py
+```
+
+The playground listens on `http://localhost:8501`. Reviewers can load a synthetic research test pattern and run a prediction without a CT scan.
+
+```bash
+cd streamlit_app
+pytest
+ruff check .
+```
+
+## Run the Plotly Dash dashboard
+
+Start the backend first, then:
+
+```bash
+cd dash_app
+python -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+export NEPHROAI_API_BASE_URL=http://localhost:8000
+python app.py
+```
+
+The dashboard listens on `http://localhost:8050`. Operational charts use stored prediction measurements. Evaluation charts appear only when FastAPI returns stored held-out runs.
+
+```bash
+cd dash_app
+pytest
+ruff check .
 ```
 
 ## Documentation

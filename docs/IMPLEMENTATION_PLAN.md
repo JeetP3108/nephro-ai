@@ -35,12 +35,14 @@ Phased roadmap for a research-only medical AI exploration and evaluation workben
 - Researcher playground that calls FastAPI
 - Upload, threshold, and review-status exploration
 - No local model execution
+- Implemented in `streamlit_app/`
 
 ## Phase 5 — Plotly Dash evaluation analytics
 
 - Dash views over stored evaluation runs
 - Honest empty states when no runs exist
 - Confusion matrix and related charts only from persisted results
+- Implemented in `dash_app/`
 
 ## Phase 6 — MLflow registry integration
 

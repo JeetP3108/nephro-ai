@@ -1,6 +1,6 @@
 ---
 description: Frontend, Streamlit, and Dash client rules for NephroAI
-globs: frontend/**,streamlit/**,dash/**
+globs: frontend/**,streamlit_app/**,dash_app/**
 alwaysApply: false
 ---
 
@@ -12,7 +12,8 @@ alwaysApply: false
 - Show honest empty states when evaluation runs or metrics are absent.
 - Do not persist uploaded images in the browser beyond the current request unless a later phase explicitly adds a documented, opt-in path.
 - Do not log image bytes, secrets, or PII.
-- Planned clients (do not scaffold empty folders before their phase):
-  - React/TypeScript enterprise UI
-  - Streamlit playground
-  - Plotly Dash evaluation analytics
+- Implemented clients:
+  - React/TypeScript enterprise UI (`frontend/`)
+  - Streamlit playground (`streamlit_app/`)
+  - Plotly Dash evaluation analytics (`dash_app/`)
+- Streamlit and Dash read `NEPHROAI_API_BASE_URL` (default `http://localhost:8000`).

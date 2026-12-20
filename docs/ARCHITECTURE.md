@@ -2,7 +2,7 @@
 
 NephroAI is a research-only medical AI model exploration and evaluation workbench. FastAPI owns business logic, inference, validation, and persistence. Later clients consume that API.
 
-This document describes the target system. Phases 0, 1, and 3 implement the audit docs, Cursor rules, FastAPI backend, and React/TypeScript workbench. Streamlit, Dash, MLflow, Prometheus/Grafana, Docker, and GitHub Actions are planned.
+This document describes the target system. Phases 0, 1, 3, 4, and 5 implement the audit docs, Cursor rules, FastAPI backend, React/TypeScript workbench, Streamlit playground, and Plotly Dash analytics. MLflow, Prometheus/Grafana, Docker, and GitHub Actions are planned.
 
 ## Design principles
 
@@ -98,11 +98,11 @@ request image bytes
 | Client | Role | Status |
 | --- | --- | --- |
 | React / TypeScript | Enterprise workbench UI using `#18354A` and `#426C94` | Implemented (Phase 3) |
-| Streamlit | Interactive playground for researchers | Planned (Phase 4) |
-| Plotly Dash | Evaluation analytics | Planned (Phase 5) |
+| Streamlit | Interactive playground for researchers | Implemented (Phase 4) |
+| Plotly Dash | Evaluation analytics | Implemented (Phase 5) |
 | RAG assistant | Documentation-grounded helper over project docs | Optional (Phase 10) |
 
-Empty client folders are intentionally omitted until those phases start.
+Streamlit (`streamlit_app/`) and Plotly Dash (`dash_app/`) call FastAPI over HTTP using `NEPHROAI_API_BASE_URL`. They do not import backend models, open the database, or load weights.
 
 ### Planned platform services
 
