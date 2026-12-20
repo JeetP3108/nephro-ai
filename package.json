@@ -1,0 +1,13 @@
+{
+  "name": "nephroai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Research-only NephroAI workbench hosted demo",
+  "scripts": {
+    "build": "npm ci --prefix frontend && npm run build --prefix frontend",
+    "start": "python3 scripts/serve_demo.py"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

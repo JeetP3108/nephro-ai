@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     nephroai_rate_limit_per_minute: int = Field(default=60, ge=1)
     nephroai_api_key: str = ""
     max_image_pixels: int = Field(default=16_777_216, ge=1)
+    nephroai_serve_frontend: bool = False
+    nephroai_frontend_dist: str = ""
+    nephroai_run_migrations: bool = False
 
     @property
     def resolved_model_path(self) -> str:

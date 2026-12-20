@@ -21,9 +21,11 @@ from app.core.middleware import (
     RequestIdMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.db.migrate import upgrade_database
 from app.db.seed import seed_model_version
 from app.db.session import configure_session, get_session_factory, init_db
 from app.ml.model_loader import ModelRegistryLoader
+from app.web.spa import SpaFallbackMiddleware, resolve_frontend_dist
 
 logger = get_logger(__name__)
 
@@ -33,6 +35,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     settings = get_settings()
     _export_mlflow_env(settings)
+    if settings.nephroai_run_migrations:
+        upgrade_database(settings)
     configure_session(settings)
     init_db()
     loader = ModelRegistryLoader(settings)
@@ -66,6 +70,9 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    frontend_dist = resolve_frontend_dist(settings)
+    if frontend_dist is not None:
+        application.add_middleware(SpaFallbackMiddleware, dist=frontend_dist)
     application.add_middleware(ApiKeyMiddleware)
     application.add_middleware(RateLimitMiddleware)
     application.add_middleware(MetricsMiddleware)

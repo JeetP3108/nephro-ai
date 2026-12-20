@@ -206,6 +206,16 @@ npm run dev
 
 The Vite dev server proxies `/api` to `http://localhost:8000`. Direct navigation to `/health` serves the React System Health page. Set `VITE_API_BASE_URL` when the UI is served from a different origin.
 
+## Single-port hosted demo
+
+To serve the built React workbench and FastAPI on one port:
+
+```bash
+python3 scripts/serve_demo.py
+```
+
+The process builds `frontend/dist` when needed, applies Alembic migrations, defaults to SQLite when `DATABASE_URL` is unset, and listens on `$PORT` or `8000`. HTML navigations receive the SPA. JSON requests continue to use FastAPI. Demo Mode remains labeled and research-only. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ```bash
 cd frontend
 npx playwright install chromium
