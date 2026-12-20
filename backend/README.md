@@ -13,3 +13,5 @@ uvicorn app.main:app --reload --app-dir .
 pytest
 ruff check .
 ```
+
+`GET /metrics` exposes Prometheus text metrics. `NEPHROAI_RATE_LIMIT_ENABLED` and optional `NEPHROAI_API_KEY` are documented in the repository `.env.example`.

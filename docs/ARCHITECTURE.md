@@ -2,7 +2,7 @@
 
 NephroAI is a research-only medical AI model exploration and evaluation workbench. FastAPI owns business logic, inference, validation, and persistence. Later clients consume that API.
 
-This document describes the target system. Phases 0–6 implement the audit docs, Cursor rules, FastAPI backend, TensorFlow/VGG16 adapter with Grad-CAM, React/TypeScript workbench, Streamlit playground, Plotly Dash analytics, held-out evaluation runner, and MLflow tracking. Prometheus/Grafana, Docker, and GitHub Actions are planned.
+This document describes the target system. Phases 0–9 implement the audit docs, Cursor rules, FastAPI backend, TensorFlow/VGG16 adapter with Grad-CAM, React/TypeScript workbench, Streamlit playground, Plotly Dash analytics, held-out evaluation runner, MLflow tracking, Prometheus/Grafana observability, and security / responsible-AI hardening. Docker and GitHub Actions are planned.
 
 ## Design principles
 
@@ -48,11 +48,11 @@ flowchart TB
     MLflow["MLflow tracking and registry"]
   end
 
-  subgraph ops [Planned operations]
+  subgraph ops [Operations]
     Prom["Prometheus"]
     Graf["Grafana"]
-    Docker["Docker"]
-    GHA["GitHub Actions"]
+    Docker["Docker (planned)"]
+    GHA["GitHub Actions (planned)"]
   end
 
   React --> Gateway
@@ -83,10 +83,11 @@ flowchart TB
 
 | Area | Responsibility |
 | --- | --- |
-| `app/core` | Environment settings, JSON logging, request correlation IDs, CORS, upload validators |
+| `app/core` | Environment settings, JSON logging, request correlation IDs, CORS, security headers, rate limits, optional API key guard, upload validators, Prometheus metrics |
 | `app/db` | SQLAlchemy 2.0 models and session management |
 | `app/ml` | `ModelAdapter`, `DemoModelAdapter`, `TensorFlowVGG16Adapter`, `ModelRegistryLoader` |
 | `app/api/v1` | Health, models, predict, predictions, evaluation, feedback, system stats, MLflow status |
+| `GET /metrics` | Prometheus text exposition with low-cardinality labels |
 | `migrations/` | Alembic schema history |
 
 Production persistence is PostgreSQL. Pytest uses SQLite so the suite needs no external services.
@@ -135,9 +136,10 @@ Streamlit (`streamlit_app/`) and Plotly Dash (`dash_app/`) call FastAPI over HTT
 | --- | --- | --- |
 | PostgreSQL | Production database | Schema ready; local default is SQLite |
 | MLflow | Experiment tracking and model registry | Implemented (Phase 6); optional at runtime |
-| Prometheus / Grafana | Metrics and dashboards | Planned (Phase 8) |
-| Docker | Reproducible runtime | Planned (Phase 9) |
-| GitHub Actions | Lint, test, and delivery | Planned (Phase 9) |
+| Prometheus / Grafana | Metrics and dashboards | Implemented (Phase 8) |
+| Security / responsible AI | Headers, rate limits, optional API key, upload hardening, audit docs | Implemented (Phase 9) |
+| Docker | Reproducible runtime | Planned |
+| GitHub Actions | Lint, test, and delivery | Planned |
 
 ## Data model
 
@@ -152,13 +154,12 @@ All primary keys are UUIDs. Timestamps are UTC.
 ## Request path
 
 1. Client sends `X-Request-ID` or the API generates one.
-2. CORS and upload validators run before inference.
+2. CORS, security headers, optional API key checks, rate limits, and upload validators run before inference.
 3. The cached adapter produces a labeled result. Optional Grad-CAM stays in the response only.
-4. Prediction metadata and an audit event are stored.
+4. Prediction metadata and an audit event are stored. Raw image bytes are discarded.
 5. The response repeats `X-Request-ID` and research-only flags.
 
 ## Out of scope for the current release
 
-- Prometheus/Grafana
 - Docker Compose and GitHub Actions pipelines
-- Any claim of clinical validation
+- Any claim of clinical validation, HIPAA compliance, FDA approval, or GxP certification

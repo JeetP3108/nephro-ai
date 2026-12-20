@@ -4,7 +4,7 @@
 
 | Field | Value |
 | --- | --- |
-| Workbench | NephroAI Phases 0–6 |
+| Workbench | NephroAI Phases 0–9 |
 | Default adapter | `DemoModelAdapter` when no verified checkpoint is configured |
 | Optional adapter | `TensorFlowVGG16Adapter` (`mode: "model"`) when a verified `.keras`/`.h5` checkpoint loads |
 | Research only | `true` |

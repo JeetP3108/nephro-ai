@@ -62,27 +62,30 @@ Phased roadmap for a research-only medical AI exploration and evaluation workben
 
 ## Phase 8 — Prometheus and Grafana
 
-- Expose request, latency, and error metrics
-- Dashboards for API health and prediction volume
-- No image bytes or PII in metric labels
+- Expose request, latency, and error metrics at `GET /metrics`
+- Dashboards for API health, inference latency, prediction volume, review flags, and upload rejections
+- No image bytes, PII, or raw UUIDs in metric labels
+- Status: implemented in FastAPI instrumentation and `observability/`
 
-## Phase 9 — Docker and GitHub Actions
+## Phase 9 — Security and responsible AI hardening
+
+- Security headers, strict configurable CORS, and in-memory rate limiting
+- Optional `NEPHROAI_API_KEY` guard for predict and write endpoints
+- Upload, decompression-bomb, magic-byte, and audit-event hardening
+- Document the threat model, zero-retention guarantees, and non-clinical boundaries
+- Status: implemented in FastAPI middleware, validators, `docs/SECURITY.md`, and `docs/RESPONSIBLE_AI.md`
+
+## Phase 10 — Docker and GitHub Actions
 
 - Container images for the API and later clients
 - CI for `ruff`, `pytest`, and later frontend checks
 - Production `DATABASE_URL` pointing at PostgreSQL
 
-## Phase 10 — Optional documentation-grounded RAG assistant
+## Phase 11 — Optional documentation-grounded RAG assistant
 
 - Assistant that answers from project docs, model card, and limitations
 - Must refuse to invent metrics or clinical claims
 - Optional; not required for the core workbench
-
-## Phase 11 — Security and privacy hardening
-
-- Production CORS, secret handling, and dependency review
-- Confirm raw images are still not retained or logged
-- Document residual research-only risks
 
 ## Phase 12 — Portfolio packaging
 

@@ -59,7 +59,9 @@ The legacy README included DagsHub MLflow tracking username and password values 
 - MLflow tracking is optional. An unconfigured or unreachable tracking URI degrades to a read-only status payload. Registry presence is not clinical validation.
 - The React/TypeScript workbench, Streamlit playground, and Plotly Dash dashboard are FastAPI clients.
 - SQLite is the local and pytest default. PostgreSQL is the production target and is not required to run tests.
-- The API does not authenticate users. It is a local research workbench, not a hosted clinical service.
+- The API does not implement user accounts. An optional `NEPHROAI_API_KEY` guard can protect write endpoints; when unset, local demos stay open.
+- Prometheus metrics and Grafana dashboards report operational research telemetry only. They are not clinical monitoring.
+- In-memory rate limits are per process and reset on restart.
 - No HIPAA compliance, FDA approval, GxP certification, or clinical validation is claimed or implied.
 
 ## Required handling
