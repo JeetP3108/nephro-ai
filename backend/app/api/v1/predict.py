@@ -9,10 +9,12 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.audit import PREDICTION_CREATED, UPLOAD_REJECTED, add_audit_event
 from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
+from app.core.metrics import observe_inference, observe_prediction, observe_upload_rejection
 from app.core.security import UploadValidationError, validate_image_bytes
-from app.db.models import AuditEvent, ModelVersion, Prediction
+from app.db.models import ModelVersion, Prediction
 from app.db.session import get_db
 from app.ml.model_loader import ModelRegistryLoader
 from app.schemas.predictions import GradCAMResponse, PredictionResponse
@@ -52,6 +54,15 @@ async def predict(
     try:
         validated = validate_image_bytes(payload, settings)
     except UploadValidationError as exc:
+        observe_upload_rejection(exc.code)
+        add_audit_event(
+            db,
+            event_type=UPLOAD_REJECTED,
+            resource_type="upload",
+            request_id=request_id,
+            details={"reason": exc.code, "size_bytes": len(payload)},
+        )
+        db.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"message": exc.message, "code": exc.code},
@@ -60,7 +71,12 @@ async def predict(
     model_row = _resolve_model(db, model_id)
     loader: ModelRegistryLoader = request.app.state.model_loader
     adapter = loader.adapter
+    inference_started = time.perf_counter()
     adapter_result = adapter.predict(payload, include_gradcam=include_gradcam)
+    observe_inference(
+        adapter_mode=adapter_result.mode,
+        duration_seconds=time.perf_counter() - inference_started,
+    )
     latency_ms = round((time.perf_counter() - started) * 1000, 3)
     review_status = _review_status(adapter_result.confidence, resolved_threshold)
 
@@ -83,26 +99,29 @@ async def predict(
     )
     db.add(prediction)
     db.flush()
-    db.add(
-        AuditEvent(
-            event_type="prediction_created",
-            actor=None,
-            resource_type="prediction",
-            resource_id=str(prediction.id),
-            request_id=request_id,
-            details={
-                "model_id": str(model_row.id),
-                "image_sha256": validated.sha256,
-                "image_format": validated.image_format,
-                "review_status": review_status,
-                "mode": adapter_result.mode,
-                "include_gradcam": include_gradcam,
-                "gradcam_returned": adapter_result.gradcam is not None,
-            },
-        )
+    add_audit_event(
+        db,
+        event_type=PREDICTION_CREATED,
+        resource_type="prediction",
+        resource_id=str(prediction.id),
+        request_id=request_id,
+        details={
+            "model_id": str(model_row.id),
+            "image_sha256": validated.sha256,
+            "image_format": validated.image_format,
+            "review_status": review_status,
+            "mode": adapter_result.mode,
+            "include_gradcam": include_gradcam,
+            "gradcam_returned": adapter_result.gradcam is not None,
+        },
     )
     db.commit()
     db.refresh(prediction)
+    observe_prediction(
+        predicted_label=prediction.predicted_label,
+        adapter_mode=prediction.mode,
+        requires_review=review_status == "requires_research_review",
+    )
     logger.info(
         "prediction_created",
         extra={

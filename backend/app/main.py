@@ -8,11 +8,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.metrics import router as metrics_router
 from app.api.v1.health import router as health_router
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
-from app.core.middleware import RequestIdMiddleware
+from app.core.metrics import set_adapter_ready
+from app.core.middleware import (
+    ApiKeyMiddleware,
+    MetricsMiddleware,
+    RateLimitMiddleware,
+    RequestIdMiddleware,
+    SecurityHeadersMiddleware,
+)
 from app.db.seed import seed_model_version
 from app.db.session import configure_session, get_session_factory, init_db
 from app.ml.model_loader import ModelRegistryLoader
@@ -30,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     loader = ModelRegistryLoader(settings)
     adapter = loader.load()
     app.state.model_loader = loader
+    set_adapter_ready(adapter.is_ready())
     session = get_session_factory()()
     try:
         seed_model_version(session, adapter)
@@ -57,16 +66,21 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    application.add_middleware(ApiKeyMiddleware)
+    application.add_middleware(RateLimitMiddleware)
+    application.add_middleware(MetricsMiddleware)
     application.add_middleware(RequestIdMiddleware)
+    application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-        expose_headers=["X-Request-ID"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Accept", "Content-Type", "X-Request-ID", "X-API-Key"],
+        expose_headers=["X-Request-ID", "Retry-After"],
     )
     application.include_router(health_router)
+    application.include_router(metrics_router)
     application.include_router(api_router)
     return application
 

@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     mlflow_tracking_uri: str = ""
     mlflow_experiment_name: str = "nephroai-research"
     mlflow_registered_model_name: str = "nephroai-vgg16"
+    nephroai_metrics_enabled: bool = True
+    nephroai_rate_limit_enabled: bool = True
+    nephroai_rate_limit_per_minute: int = Field(default=60, ge=1)
+    nephroai_api_key: str = ""
+    max_image_pixels: int = Field(default=16_777_216, ge=1)
 
     @property
     def resolved_model_path(self) -> str:
@@ -52,7 +57,30 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        if self.app_env.lower() == "production":
+            return [origin for origin in origins if origin != "*"]
+        return origins
+
+    @property
+    def metrics_enabled(self) -> bool:
+        return self.nephroai_metrics_enabled
+
+    @property
+    def rate_limit_enabled(self) -> bool:
+        return self.nephroai_rate_limit_enabled
+
+    @property
+    def rate_limit_per_minute(self) -> int:
+        return self.nephroai_rate_limit_per_minute
+
+    @property
+    def api_key_guard_enabled(self) -> bool:
+        return bool(self.nephroai_api_key.strip())
+
+    @property
+    def resolved_api_key(self) -> str:
+        return self.nephroai_api_key.strip()
 
     @property
     def is_sqlite(self) -> bool:
