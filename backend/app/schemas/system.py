@@ -20,3 +20,12 @@ class SystemStatsResponse(BaseModel):
     review_status_counts: dict[str, int]
     latency_ms: LatencyStats | None
     message: str
+
+
+class MLflowStatusResponse(BaseModel):
+    configured: bool
+    tracking_uri: str | None
+    reachable: bool
+    experiment_name: str | None
+    registered_model_name: str | None
+    message: str

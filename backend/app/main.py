@@ -24,6 +24,7 @@ logger = get_logger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     settings = get_settings()
+    _export_mlflow_env(settings)
     configure_session(settings)
     init_db()
     loader = ModelRegistryLoader(settings)
@@ -68,6 +69,22 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(api_router)
     return application
+
+
+def _export_mlflow_env(settings: object) -> None:
+    """Copy non-secret MLflow settings into the process environment when unset."""
+
+    import os
+
+    tracking_uri = getattr(settings, "mlflow_tracking_uri", "") or ""
+    experiment = getattr(settings, "mlflow_experiment_name", "") or ""
+    registered = getattr(settings, "mlflow_registered_model_name", "") or ""
+    if tracking_uri and not os.environ.get("MLFLOW_TRACKING_URI"):
+        os.environ["MLFLOW_TRACKING_URI"] = tracking_uri
+    if experiment:
+        os.environ.setdefault("MLFLOW_EXPERIMENT_NAME", experiment)
+    if registered:
+        os.environ.setdefault("MLFLOW_REGISTERED_MODEL_NAME", registered)
 
 
 app = create_app()
