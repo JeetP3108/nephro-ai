@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import AuditEvent, EvaluationRun, ModelVersion
+from app.core.audit import EVALUATION_CREATED, add_audit_event
+from app.db.models import EvaluationRun, ModelVersion
 from app.db.session import get_db
 from app.schemas.evaluation import (
     ConfusionMatrixResponse,
@@ -106,21 +107,19 @@ def create_evaluation_run(
     )
     db.add(run)
     db.flush()
-    db.add(
-        AuditEvent(
-            event_type="evaluation_run_created",
-            actor=None,
-            resource_type="evaluation_run",
-            resource_id=str(run.id),
-            request_id=getattr(request.state, "request_id", ""),
-            details={
-                "model_id": str(model.id),
-                "dataset_name": payload.dataset_name,
-                "split": payload.split,
-                "sample_count": payload.sample_count,
-                "dataset_sha256": payload.dataset_sha256,
-            },
-        )
+    add_audit_event(
+        db,
+        event_type=EVALUATION_CREATED,
+        resource_type="evaluation_run",
+        resource_id=str(run.id),
+        request_id=getattr(request.state, "request_id", ""),
+        details={
+            "model_id": str(model.id),
+            "dataset_name": payload.dataset_name,
+            "split": payload.split,
+            "sample_count": payload.sample_count,
+            "dataset_sha256": payload.dataset_sha256,
+        },
     )
     db.commit()
     db.refresh(run)

@@ -8,7 +8,12 @@ from app.core.config import Settings, get_settings
 from app.db.models import EvaluationRun, ModelVersion, Prediction, ResearcherFeedback
 from app.db.session import get_db
 from app.ml.repo_path import ensure_repo_root_on_path
-from app.schemas.system import LatencyStats, MLflowStatusResponse, SystemStatsResponse
+from app.schemas.system import (
+    LatencyStats,
+    MLflowStatusResponse,
+    SecurityPosture,
+    SystemStatsResponse,
+)
 
 ensure_repo_root_on_path()
 
@@ -28,7 +33,10 @@ def _percentile(sorted_values: list[float], percentile: float) -> float:
 
 
 @router.get("/stats", response_model=SystemStatsResponse)
-def system_stats(db: Session = Depends(get_db)) -> SystemStatsResponse:
+def system_stats(
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> SystemStatsResponse:
     prediction_count = int(db.scalar(select(func.count()).select_from(Prediction)) or 0)
     feedback_count = int(db.scalar(select(func.count()).select_from(ResearcherFeedback)) or 0)
     evaluation_run_count = int(db.scalar(select(func.count()).select_from(EvaluationRun)) or 0)
@@ -66,6 +74,11 @@ def system_stats(db: Session = Depends(get_db)) -> SystemStatsResponse:
         review_status_counts=review_status_counts,
         latency_ms=latency_stats,
         message=message,
+        posture=SecurityPosture(
+            metrics_enabled=settings.metrics_enabled,
+            rate_limit_enabled=settings.rate_limit_enabled,
+            api_key_guard_enabled=settings.api_key_guard_enabled,
+        ),
     )
 
 

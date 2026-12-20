@@ -12,6 +12,12 @@ class LatencyStats(BaseModel):
     p95_ms: float
 
 
+class SecurityPosture(BaseModel):
+    metrics_enabled: bool
+    rate_limit_enabled: bool
+    api_key_guard_enabled: bool
+
+
 class SystemStatsResponse(BaseModel):
     prediction_count: int
     feedback_count: int
@@ -20,6 +26,7 @@ class SystemStatsResponse(BaseModel):
     review_status_counts: dict[str, int]
     latency_ms: LatencyStats | None
     message: str
+    posture: SecurityPosture
 
 
 class MLflowStatusResponse(BaseModel):
