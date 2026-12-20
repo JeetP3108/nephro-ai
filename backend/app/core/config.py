@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     nephroai_serve_frontend: bool = False
     nephroai_frontend_dist: str = ""
     nephroai_run_migrations: bool = False
+    nephroai_session_scoping: bool = False
 
     @property
     def resolved_model_path(self) -> str:

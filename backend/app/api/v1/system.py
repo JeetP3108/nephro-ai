@@ -1,10 +1,11 @@
 """System statistics from stored predictions only."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.visitor_session import current_session_id
 from app.db.models import EvaluationRun, ModelVersion, Prediction, ResearcherFeedback
 from app.db.session import get_db
 from app.ml.repo_path import ensure_repo_root_on_path
@@ -34,24 +35,46 @@ def _percentile(sorted_values: list[float], percentile: float) -> float:
 
 @router.get("/stats", response_model=SystemStatsResponse)
 def system_stats(
+    request: Request,
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> SystemStatsResponse:
-    prediction_count = int(db.scalar(select(func.count()).select_from(Prediction)) or 0)
-    feedback_count = int(db.scalar(select(func.count()).select_from(ResearcherFeedback)) or 0)
-    evaluation_run_count = int(db.scalar(select(func.count()).select_from(EvaluationRun)) or 0)
+    session_id = current_session_id(request)
+    prediction_filters = [Prediction.session_id == session_id] if session_id is not None else []
+    feedback_filters = (
+        [ResearcherFeedback.session_id == session_id] if session_id is not None else []
+    )
+    evaluation_filters = (
+        [EvaluationRun.session_id == session_id] if session_id is not None else []
+    )
+
+    prediction_count_stmt = select(func.count()).select_from(Prediction)
+    feedback_count_stmt = select(func.count()).select_from(ResearcherFeedback)
+    evaluation_count_stmt = select(func.count()).select_from(EvaluationRun)
+    if prediction_filters:
+        prediction_count_stmt = prediction_count_stmt.where(*prediction_filters)
+    if feedback_filters:
+        feedback_count_stmt = feedback_count_stmt.where(*feedback_filters)
+    if evaluation_filters:
+        evaluation_count_stmt = evaluation_count_stmt.where(*evaluation_filters)
+
+    prediction_count = int(db.scalar(prediction_count_stmt) or 0)
+    feedback_count = int(db.scalar(feedback_count_stmt) or 0)
+    evaluation_run_count = int(db.scalar(evaluation_count_stmt) or 0)
     model_count = int(db.scalar(select(func.count()).select_from(ModelVersion)) or 0)
 
-    status_rows = db.execute(
-        select(Prediction.review_status, func.count()).group_by(Prediction.review_status)
-    ).all()
+    status_stmt = select(Prediction.review_status, func.count()).group_by(Prediction.review_status)
+    if prediction_filters:
+        status_stmt = status_stmt.where(*prediction_filters)
+    status_rows = db.execute(status_stmt).all()
     review_status_counts = {status: int(count) for status, count in status_rows}
 
     latency_stats: LatencyStats | None = None
     if prediction_count:
-        latencies = sorted(
-            float(value) for value in db.scalars(select(Prediction.latency_ms)).all()
-        )
+        latency_stmt = select(Prediction.latency_ms)
+        if prediction_filters:
+            latency_stmt = latency_stmt.where(*prediction_filters)
+        latencies = sorted(float(value) for value in db.scalars(latency_stmt).all())
         latency_stats = LatencyStats(
             count=len(latencies),
             min_ms=min(latencies),

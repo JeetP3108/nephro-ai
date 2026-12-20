@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.audit import EVALUATION_CREATED, add_audit_event
+from app.core.config import get_settings
+from app.core.visitor_session import current_session_id
 from app.db.models import EvaluationRun, ModelVersion
 from app.db.session import get_db
 from app.schemas.evaluation import (
@@ -27,10 +29,15 @@ EMPTY_MATRIX_MESSAGE = (
 
 
 @router.get("/evaluation", response_model=EvaluationListResponse)
-def list_evaluation_runs(db: Session = Depends(get_db)) -> EvaluationListResponse:
-    runs = list(
-        db.scalars(select(EvaluationRun).order_by(EvaluationRun.created_at.desc())).all()
-    )
+def list_evaluation_runs(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> EvaluationListResponse:
+    stmt = select(EvaluationRun).order_by(EvaluationRun.created_at.desc())
+    session_id = current_session_id(request)
+    if session_id is not None:
+        stmt = stmt.where(EvaluationRun.session_id == session_id)
+    runs = list(db.scalars(stmt).all())
     has_metrics = any(run.metrics for run in runs)
     if not runs:
         return EvaluationListResponse(
@@ -46,13 +53,20 @@ def list_evaluation_runs(db: Session = Depends(get_db)) -> EvaluationListRespons
 
 
 @router.get("/evaluation/confusion-matrix", response_model=ConfusionMatrixResponse)
-def get_confusion_matrix(db: Session = Depends(get_db)) -> ConfusionMatrixResponse:
-    run = db.scalars(
+def get_confusion_matrix(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> ConfusionMatrixResponse:
+    stmt = (
         select(EvaluationRun)
         .where(EvaluationRun.confusion_matrix.is_not(None))
         .order_by(EvaluationRun.created_at.desc())
         .limit(1)
-    ).first()
+    )
+    session_id = current_session_id(request)
+    if session_id is not None:
+        stmt = stmt.where(EvaluationRun.session_id == session_id)
+    run = db.scalars(stmt).first()
     if run is None or run.confusion_matrix is None:
         return ConfusionMatrixResponse(
             evaluation_run_id=None,
@@ -80,6 +94,11 @@ def create_evaluation_run(
     request: Request,
     db: Session = Depends(get_db),
 ) -> EvaluationRun:
+    if get_settings().nephroai_session_scoping:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Evaluation submissions are disabled on the hosted demo.",
+        )
     model = _resolve_model(db, payload.model_id)
     matrix_total = sum(sum(row) for row in payload.confusion_matrix)
     if matrix_total != payload.sample_count:

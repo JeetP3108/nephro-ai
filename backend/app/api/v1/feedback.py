@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import FEEDBACK_CREATED, add_audit_event
 from app.core.config import Settings, get_settings
 from app.core.metrics import observe_feedback
+from app.core.visitor_session import current_session_id
 from app.db.models import Prediction, ResearcherFeedback
 from app.db.session import get_db
 from app.schemas.common import Page
@@ -33,7 +34,8 @@ def create_feedback(
             ),
         )
     prediction = db.get(Prediction, payload.prediction_id)
-    if prediction is None:
+    session_id = current_session_id(request)
+    if prediction is None or (session_id is not None and prediction.session_id != session_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prediction not found.",
@@ -43,6 +45,7 @@ def create_feedback(
         prediction_id=payload.prediction_id,
         category=payload.category,
         comment=payload.comment,
+        session_id=session_id,
     )
     db.add(feedback)
     db.flush()
@@ -72,12 +75,16 @@ def create_feedback(
 
 @router.get("", response_model=Page[FeedbackResponse])
 def list_feedback(
+    request: Request,
     db: Session = Depends(get_db),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     prediction_id: UUID | None = Query(default=None),
 ) -> Page[FeedbackResponse]:
     filters = []
+    session_id = current_session_id(request)
+    if session_id is not None:
+        filters.append(ResearcherFeedback.session_id == session_id)
     if prediction_id is not None:
         filters.append(ResearcherFeedback.prediction_id == prediction_id)
 

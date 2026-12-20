@@ -109,6 +109,8 @@ The entrypoint:
 
 Browser navigations that send `Accept: text/html` receive the React app, including the System Health route at `/health`. JSON probes and API clients still hit FastAPI. Leave `NEPHROAI_MODEL_PATH` empty so `DemoModelAdapter` stays active with `mode: "demo"` and `research_only: true`. Uploaded images are validated in memory; persistence stores metadata only.
 
+The hosted demo issues an anonymous visit cookie and keeps each browser's predictions and comments separate. Evaluation submissions stay disabled in this mode so the Evaluation page remains an honest empty state unless a verified run is stored through the normal research path.
+
 Equivalent process managers can run `python3 main.py` or `npm start` after `npm run build`.
 
 ## Local processes without Docker

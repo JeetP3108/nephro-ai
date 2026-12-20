@@ -21,6 +21,7 @@ from app.core.middleware import (
     RequestIdMiddleware,
     SecurityHeadersMiddleware,
 )
+from app.core.visitor_session import VisitorSessionMiddleware
 from app.db.migrate import upgrade_database
 from app.db.seed import seed_model_version
 from app.db.session import configure_session, get_session_factory, init_db
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     frontend_dist = resolve_frontend_dist(settings)
     if frontend_dist is not None:
         application.add_middleware(SpaFallbackMiddleware, dist=frontend_dist)
+    application.add_middleware(VisitorSessionMiddleware)
     application.add_middleware(ApiKeyMiddleware)
     application.add_middleware(RateLimitMiddleware)
     application.add_middleware(MetricsMiddleware)

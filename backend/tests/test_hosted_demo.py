@@ -110,8 +110,11 @@ def test_startup_migrations_create_sqlite_schema(
 ) -> None:
     database_path = tmp_path / "hosted-demo.db"
     engine = create_engine(f"sqlite:///{database_path}")
-    tables = set(inspect(engine).get_table_names())
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    prediction_columns = {column["name"] for column in inspector.get_columns("predictions")}
     engine.dispose()
+    assert "session_id" in prediction_columns
     assert {
         "model_versions",
         "predictions",

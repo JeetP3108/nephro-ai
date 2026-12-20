@@ -22,6 +22,7 @@ os.environ["NEPHROAI_API_KEY"] = ""
 os.environ["MAX_IMAGE_PIXELS"] = "16777216"
 os.environ["NEPHROAI_SERVE_FRONTEND"] = "false"
 os.environ["NEPHROAI_RUN_MIGRATIONS"] = "false"
+os.environ["NEPHROAI_SESSION_SCOPING"] = "false"
 
 import pytest
 from app.core.config import get_settings

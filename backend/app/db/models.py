@@ -81,6 +81,7 @@ class Prediction(Base):
     research_only: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     latency_ms: Mapped[float] = mapped_column(Float, nullable=False)
     request_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -94,6 +95,7 @@ class Prediction(Base):
         Index("ix_predictions_created_at", "created_at"),
         Index("ix_predictions_image_sha256", "image_sha256"),
         Index("ix_predictions_request_id", "request_id"),
+        Index("ix_predictions_session_id", "session_id"),
     )
 
 
@@ -115,6 +117,7 @@ class EvaluationRun(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     dataset_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     provenance: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -124,6 +127,7 @@ class EvaluationRun(Base):
     __table_args__ = (
         Index("ix_evaluation_runs_model_id", "model_id"),
         Index("ix_evaluation_runs_created_at", "created_at"),
+        Index("ix_evaluation_runs_session_id", "session_id"),
     )
 
 
@@ -138,6 +142,7 @@ class ResearcherFeedback(Base):
     )
     category: Mapped[str] = mapped_column(String(64), nullable=False)
     comment: Mapped[str] = mapped_column(Text, nullable=False)
+    session_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -148,6 +153,7 @@ class ResearcherFeedback(Base):
         Index("ix_researcher_feedback_prediction_id", "prediction_id"),
         Index("ix_researcher_feedback_category", "category"),
         Index("ix_researcher_feedback_created_at", "created_at"),
+        Index("ix_researcher_feedback_session_id", "session_id"),
     )
 
 
