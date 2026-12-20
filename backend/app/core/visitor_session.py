@@ -27,7 +27,7 @@ def parse_session_id(raw: str | None) -> str | None:
 def current_session_id(request: Request) -> str | None:
     """Return the active visit id when hosted session scoping is enabled."""
 
-    if not get_settings().nephroai_session_scoping:
+    if not get_settings().session_scoping_enabled:
         return None
     session_id = getattr(request.state, "visitor_session_id", None)
     return session_id if isinstance(session_id, str) else None
@@ -50,7 +50,7 @@ class VisitorSessionMiddleware(BaseHTTPMiddleware):
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         settings = get_settings()
-        if not settings.nephroai_session_scoping:
+        if not settings.session_scoping_enabled:
             return await call_next(request)
 
         incoming = parse_session_id(request.cookies.get(SESSION_COOKIE))

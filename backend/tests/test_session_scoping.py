@@ -112,3 +112,44 @@ def test_visit_sessions_isolate_predictions_and_feedback(tmp_path: Path) -> None
             else:
                 os.environ[key] = value
         get_settings.cache_clear()
+
+
+def test_frontend_serving_enables_visit_isolation_by_default(tmp_path: Path) -> None:
+    import os
+
+    from app.db import session as db_session
+
+    database_path = tmp_path / "frontend-scope.db"
+    previous = {
+        "DATABASE_URL": os.environ.get("DATABASE_URL"),
+        "NEPHROAI_SESSION_SCOPING": os.environ.get("NEPHROAI_SESSION_SCOPING"),
+        "NEPHROAI_SERVE_FRONTEND": os.environ.get("NEPHROAI_SERVE_FRONTEND"),
+        "NEPHROAI_RUN_MIGRATIONS": os.environ.get("NEPHROAI_RUN_MIGRATIONS"),
+    }
+    saved_engine = db_session._engine
+    saved_factory = db_session._SessionLocal
+    os.environ["DATABASE_URL"] = f"sqlite:///{database_path}"
+    os.environ["NEPHROAI_SESSION_SCOPING"] = "false"
+    os.environ["NEPHROAI_SERVE_FRONTEND"] = "true"
+    os.environ["NEPHROAI_RUN_MIGRATIONS"] = "true"
+    get_settings.cache_clear()
+    db_session._engine = None
+    db_session._SessionLocal = None
+    application = create_app()
+    try:
+        with TestClient(application) as first, TestClient(application) as second:
+            created = _predict(first)
+            assert first.get("/api/v1/predictions").json()["total"] == 1
+            assert second.get("/api/v1/predictions").json()["total"] == 0
+            assert second.get(f"/api/v1/predictions/{created['id']}").status_code == 404
+    finally:
+        if db_session._engine is not None and db_session._engine is not saved_engine:
+            db_session._engine.dispose()
+        db_session._engine = saved_engine
+        db_session._SessionLocal = saved_factory
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        get_settings.cache_clear()

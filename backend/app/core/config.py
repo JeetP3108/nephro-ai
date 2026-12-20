@@ -71,6 +71,16 @@ class Settings(BaseSettings):
         return self.nephroai_metrics_enabled
 
     @property
+    def session_scoping_enabled(self) -> bool:
+        """Keep hosted and production visits isolated even if the flag is omitted."""
+
+        return (
+            self.nephroai_session_scoping
+            or self.nephroai_serve_frontend
+            or self.app_env.lower() == "production"
+        )
+
+    @property
     def rate_limit_enabled(self) -> bool:
         return self.nephroai_rate_limit_enabled
 

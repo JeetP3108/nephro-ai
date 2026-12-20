@@ -94,7 +94,7 @@ def create_evaluation_run(
     request: Request,
     db: Session = Depends(get_db),
 ) -> EvaluationRun:
-    if get_settings().nephroai_session_scoping:
+    if get_settings().session_scoping_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Evaluation submissions are disabled on the hosted demo.",
