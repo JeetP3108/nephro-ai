@@ -71,9 +71,8 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
-    frontend_dist = resolve_frontend_dist(settings)
-    if frontend_dist is not None:
-        application.add_middleware(SpaFallbackMiddleware, dist=frontend_dist)
+    if settings.nephroai_serve_frontend:
+        application.add_middleware(SpaFallbackMiddleware, dist=resolve_frontend_dist(settings))
     application.add_middleware(VisitorSessionMiddleware)
     application.add_middleware(ApiKeyMiddleware)
     application.add_middleware(RateLimitMiddleware)

@@ -81,10 +81,17 @@ def safe_static_file(dist: Path, url_path: str) -> Path | None:
 class SpaFallbackMiddleware(BaseHTTPMiddleware):
     """Serve SPA assets and HTML navigations without hiding FastAPI JSON routes."""
 
-    def __init__(self, app: ASGIApp, dist: Path) -> None:
+    def __init__(self, app: ASGIApp, dist: Path | None = None) -> None:
         super().__init__(app)
         self._dist = dist
-        self._index = dist / "index.html"
+
+    def _resolve_dist(self) -> Path | None:
+        if self._dist is not None and (self._dist / "index.html").is_file():
+            return self._dist
+        resolved = resolve_frontend_dist()
+        if resolved is not None:
+            self._dist = resolved
+        return resolved
 
     async def dispatch(
         self,
@@ -94,16 +101,20 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         if request.method not in _SAFE_METHODS:
             return await call_next(request)
 
+        dist = self._resolve_dist()
+        if dist is None:
+            return await call_next(request)
+
         path = request.url.path
         html_navigation = wants_html(request)
         if is_api_path(path, html_navigation=html_navigation):
             return await call_next(request)
 
-        static_file = safe_static_file(self._dist, path)
+        static_file = safe_static_file(dist, path)
         if static_file is not None:
             return FileResponse(static_file)
 
         if html_navigation:
-            return FileResponse(self._index, media_type="text/html")
+            return FileResponse(dist / "index.html", media_type="text/html")
 
         return await call_next(request)

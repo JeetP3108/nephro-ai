@@ -22,5 +22,6 @@ def upgrade_database(settings: Settings | None = None) -> None:
         return
     _ensure_sqlite_directory(settings.database_url)
     config = Config(str(_BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("script_location", str(_BACKEND_DIR / "migrations"))
     config.set_main_option("sqlalchemy.url", settings.database_url)
     command.upgrade(config, "head")
