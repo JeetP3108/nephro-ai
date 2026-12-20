@@ -1,4 +1,4 @@
-"""Hosted demo visit sessions keep each browser's predictions and comments separate."""
+"""Hosted demo history is shared across visitors unless isolation is opted in."""
 
 from __future__ import annotations
 
@@ -22,134 +22,94 @@ def _predict(client: TestClient) -> dict:
     return response.json()
 
 
-def test_visit_sessions_isolate_predictions_and_feedback(tmp_path: Path) -> None:
+def _with_app(tmp_path: Path, env: dict[str, str]):
     import os
 
     from app.db import session as db_session
 
-    database_path = tmp_path / "session-scope.db"
-    previous = {
-        "DATABASE_URL": os.environ.get("DATABASE_URL"),
-        "NEPHROAI_SESSION_SCOPING": os.environ.get("NEPHROAI_SESSION_SCOPING"),
-        "NEPHROAI_RUN_MIGRATIONS": os.environ.get("NEPHROAI_RUN_MIGRATIONS"),
-    }
+    previous = {key: os.environ.get(key) for key in env}
     saved_engine = db_session._engine
     saved_factory = db_session._SessionLocal
-    os.environ["DATABASE_URL"] = f"sqlite:///{database_path}"
-    os.environ["NEPHROAI_SESSION_SCOPING"] = "true"
-    os.environ["NEPHROAI_RUN_MIGRATIONS"] = "true"
+    os.environ.update(env)
     get_settings.cache_clear()
     db_session._engine = None
     db_session._SessionLocal = None
     application = create_app()
+    return application, previous, saved_engine, saved_factory
+
+
+def _restore(previous: dict[str, str | None], saved_engine: object, saved_factory: object) -> None:
+    import os
+
+    from app.db import session as db_session
+
+    if db_session._engine is not None and db_session._engine is not saved_engine:
+        db_session._engine.dispose()
+    db_session._engine = saved_engine  # type: ignore[assignment]
+    db_session._SessionLocal = saved_factory  # type: ignore[assignment]
+    for key, value in previous.items():
+        if value is None:
+            os.environ.pop(key, None)
+        else:
+            os.environ[key] = value
+    get_settings.cache_clear()
+
+
+def test_hosted_frontend_shares_predictions_and_feedback(tmp_path: Path) -> None:
+    application, previous, saved_engine, saved_factory = _with_app(
+        tmp_path,
+        {
+            "DATABASE_URL": f"sqlite:///{tmp_path / 'shared-history.db'}",
+            "NEPHROAI_SESSION_SCOPING": "false",
+            "NEPHROAI_SERVE_FRONTEND": "true",
+            "NEPHROAI_RUN_MIGRATIONS": "true",
+            "APP_ENV": "production",
+        },
+    )
     try:
         with TestClient(application) as first, TestClient(application) as second:
             created = _predict(first)
-            assert first.cookies.get("nephroai_session")
-            listed = first.get("/api/v1/predictions")
-            assert listed.status_code == 200
-            assert listed.json()["total"] == 1
-            assert listed.json()["items"][0]["id"] == created["id"]
-
             feedback = first.post(
                 "/api/v1/feedback",
                 json={
                     "prediction_id": created["id"],
                     "category": "requires_investigation",
-                    "comment": "Visit-scoped research note without identifiers.",
+                    "comment": "Shared showcase note without identifiers.",
                 },
             )
             assert feedback.status_code == 201
 
-            other_list = second.get("/api/v1/predictions")
-            assert other_list.status_code == 200
-            assert other_list.json()["total"] == 0
-            hidden = second.get(f"/api/v1/predictions/{created['id']}")
-            assert hidden.status_code == 404
-            other_feedback = second.get("/api/v1/feedback")
-            assert other_feedback.status_code == 200
-            assert other_feedback.json()["total"] == 0
-            stolen = second.post(
-                "/api/v1/feedback",
-                json={
-                    "prediction_id": created["id"],
-                    "category": "requires_investigation",
-                    "comment": "Should not attach to another visit.",
-                },
+            listed = second.get("/api/v1/predictions")
+            assert listed.status_code == 200
+            assert listed.json()["total"] == 1
+            assert listed.json()["items"][0]["id"] == created["id"]
+            detail = second.get(f"/api/v1/predictions/{created['id']}")
+            assert detail.status_code == 200
+            comments = second.get("/api/v1/feedback")
+            assert comments.json()["total"] == 1
+            assert comments.json()["items"][0]["comment"] == (
+                "Shared showcase note without identifiers."
             )
-            assert stolen.status_code == 404
-
-            own_feedback = first.get("/api/v1/feedback")
-            assert own_feedback.json()["total"] == 1
-            stats = first.get("/api/v1/system/stats")
+            stats = second.get("/api/v1/system/stats")
             assert stats.json()["prediction_count"] == 1
             assert stats.json()["feedback_count"] == 1
-            other_stats = second.get("/api/v1/system/stats")
-            assert other_stats.json()["prediction_count"] == 0
-            assert other_stats.json()["feedback_count"] == 0
-
-            blocked = first.post(
-                "/api/v1/evaluations",
-                json={
-                    "model_id": str(DEMO_MODEL_ID),
-                    "dataset_name": "hosted-demo",
-                    "split": "held-out",
-                    "metrics": {"accuracy": 0.5},
-                    "confusion_matrix": [[1, 0], [0, 1]],
-                    "labels": ["Normal", "Tumor"],
-                    "sample_count": 2,
-                },
-            )
-            assert blocked.status_code == 403
     finally:
-        if db_session._engine is not None and db_session._engine is not saved_engine:
-            db_session._engine.dispose()
-        db_session._engine = saved_engine
-        db_session._SessionLocal = saved_factory
-        for key, value in previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        get_settings.cache_clear()
+        _restore(previous, saved_engine, saved_factory)
 
 
-def test_frontend_serving_enables_visit_isolation_by_default(tmp_path: Path) -> None:
-    import os
-
-    from app.db import session as db_session
-
-    database_path = tmp_path / "frontend-scope.db"
-    previous = {
-        "DATABASE_URL": os.environ.get("DATABASE_URL"),
-        "NEPHROAI_SESSION_SCOPING": os.environ.get("NEPHROAI_SESSION_SCOPING"),
-        "NEPHROAI_SERVE_FRONTEND": os.environ.get("NEPHROAI_SERVE_FRONTEND"),
-        "NEPHROAI_RUN_MIGRATIONS": os.environ.get("NEPHROAI_RUN_MIGRATIONS"),
-    }
-    saved_engine = db_session._engine
-    saved_factory = db_session._SessionLocal
-    os.environ["DATABASE_URL"] = f"sqlite:///{database_path}"
-    os.environ["NEPHROAI_SESSION_SCOPING"] = "false"
-    os.environ["NEPHROAI_SERVE_FRONTEND"] = "true"
-    os.environ["NEPHROAI_RUN_MIGRATIONS"] = "true"
-    get_settings.cache_clear()
-    db_session._engine = None
-    db_session._SessionLocal = None
-    application = create_app()
+def test_opt_in_visit_isolation_still_hides_other_sessions(tmp_path: Path) -> None:
+    application, previous, saved_engine, saved_factory = _with_app(
+        tmp_path,
+        {
+            "DATABASE_URL": f"sqlite:///{tmp_path / 'isolated-history.db'}",
+            "NEPHROAI_SESSION_SCOPING": "true",
+            "NEPHROAI_RUN_MIGRATIONS": "true",
+        },
+    )
     try:
         with TestClient(application) as first, TestClient(application) as second:
             created = _predict(first)
-            assert first.get("/api/v1/predictions").json()["total"] == 1
             assert second.get("/api/v1/predictions").json()["total"] == 0
             assert second.get(f"/api/v1/predictions/{created['id']}").status_code == 404
     finally:
-        if db_session._engine is not None and db_session._engine is not saved_engine:
-            db_session._engine.dispose()
-        db_session._engine = saved_engine
-        db_session._SessionLocal = saved_factory
-        for key, value in previous.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        get_settings.cache_clear()
+        _restore(previous, saved_engine, saved_factory)

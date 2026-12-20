@@ -72,13 +72,9 @@ class Settings(BaseSettings):
 
     @property
     def session_scoping_enabled(self) -> bool:
-        """Keep hosted and production visits isolated even if the flag is omitted."""
+        """Shared history is the default. Isolation stays opt-in."""
 
-        return (
-            self.nephroai_session_scoping
-            or self.nephroai_serve_frontend
-            or self.app_env.lower() == "production"
-        )
+        return self.nephroai_session_scoping
 
     @property
     def rate_limit_enabled(self) -> bool:
