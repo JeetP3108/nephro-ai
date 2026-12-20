@@ -2,7 +2,7 @@
 
 Research-only medical AI model exploration and evaluation workbench.
 
-FastAPI owns business logic, inference, validation, and persistence. React, Streamlit, and Plotly Dash will consume this API in later phases.
+FastAPI owns business logic, inference, validation, and persistence. The React/TypeScript workbench consumes this API. Streamlit and Plotly Dash remain later-phase clients.
 
 This project does **not** claim clinical validation, HIPAA compliance, FDA approval, or GxP certification. Predictions are for research exploration only.
 
@@ -12,7 +12,9 @@ This project does **not** claim clinical validation, HIPAA compliance, FDA appro
 | --- | --- | --- |
 | 0 — Audit docs, architecture, Cursor rules | Complete | Architecture, model card, limitations, rules, task list |
 | 1 — FastAPI backend, schema, tests | Complete | API, Alembic migration, demo adapter, pytest suite |
-| 2–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
+| 2 — TensorFlow / VGG16 and Grad-CAM | Planned | Adapter swap behind the existing API contract |
+| 3 — React / TypeScript enterprise UI | Complete | Vite workbench, typed API client, Vitest suite |
+| 4–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Implemented in Phases 0–1
 
@@ -37,10 +39,17 @@ The legacy README exposed a DagsHub credential. That secret must be revoked and 
 
 No verified trained artifact is loaded in this release. Demo outputs are deterministic digest-derived values for API exploration. They are not clinical accuracy.
 
-## Planned after Phase 1
+### Phase 3
+
+- Vite + React + strict TypeScript workbench using `#18354A` and `#426C94`
+- Pages for overview, model explorer, evaluation, registry, history, feedback, health, and docs
+- Typed client matching FastAPI Pydantic schemas, TanStack Query, and React Hook Form + Zod
+- Honest empty evaluation states, research-only disclaimers, and a persistent Demo Mode badge
+- Vitest + React Testing Library coverage for API errors, explorer rendering, feedback validation, and empty evaluation
+
+## Planned after Phase 3
 
 - Phase 2: TensorFlow/VGG16 adapter and Grad-CAM behind the existing `ModelAdapter` contract
-- Phase 3: React/TypeScript enterprise UI (`#18354A` / `#426C94`)
 - Phase 4: Streamlit playground
 - Phase 5: Plotly Dash evaluation analytics
 - Phase 6: MLflow model registry
@@ -70,6 +79,27 @@ ruff check .
 ```
 
 Use SQLite for local work. Point `DATABASE_URL` at PostgreSQL in production. Leave `MODEL_ARTIFACT_PATH` empty until a verified artifact exists; the API then serves the labeled demo adapter.
+
+## Run the frontend
+
+Start the backend first, then:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+The Vite dev server proxies `/api`, `/health`, and `/ready` to `http://localhost:8000`. Set `VITE_API_BASE_URL` when the UI is served from a different origin.
+
+```bash
+cd frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
 
 ## Documentation
 

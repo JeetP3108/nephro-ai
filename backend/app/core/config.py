@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     database_url: str = "sqlite:///./data/nephroai.db"
     cors_origins: str = (
-        "http://localhost:3000,http://localhost:8501,http://localhost:8050"
+        "http://localhost:5173,http://localhost:3000,http://localhost:8501,http://localhost:8050"
     )
     max_upload_bytes: int = Field(default=10_485_760, ge=1)
     min_image_dimension: int = Field(default=32, ge=1)
