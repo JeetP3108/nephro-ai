@@ -2,10 +2,11 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.visitor_session import current_session_id
 from app.db.models import Prediction
 from app.db.session import get_db
 from app.ml.demo_adapter import DEMO_DISCLAIMER
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/predictions", tags=["predictions"])
 
 @router.get("", response_model=Page[PredictionListItem])
 def list_predictions(
+    request: Request,
     db: Session = Depends(get_db),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
@@ -25,6 +27,9 @@ def list_predictions(
     review_status: ReviewStatus | None = Query(default=None),
 ) -> Page[PredictionListItem]:
     filters = []
+    session_id = current_session_id(request)
+    if session_id is not None:
+        filters.append(Prediction.session_id == session_id)
     if model_id is not None:
         filters.append(Prediction.model_id == model_id)
     if review_status is not None:
@@ -47,9 +52,14 @@ def list_predictions(
 
 
 @router.get("/{prediction_id}", response_model=PredictionResponse)
-def get_prediction(prediction_id: UUID, db: Session = Depends(get_db)) -> PredictionResponse:
+def get_prediction(
+    prediction_id: UUID,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> PredictionResponse:
     prediction = db.get(Prediction, prediction_id)
-    if prediction is None:
+    session_id = current_session_id(request)
+    if prediction is None or (session_id is not None and prediction.session_id != session_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prediction not found.",

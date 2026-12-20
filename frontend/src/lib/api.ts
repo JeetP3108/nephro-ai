@@ -65,10 +65,6 @@ async function request<T>(
   if (!headers.has("X-Request-ID")) {
     headers.set("X-Request-ID", createRequestId());
   }
-  const apiKey = import.meta.env.VITE_NEPHROAI_API_KEY?.trim();
-  if (apiKey && !headers.has("X-API-Key")) {
-    headers.set("X-API-Key", apiKey);
-  }
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }

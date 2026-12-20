@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     nephroai_rate_limit_per_minute: int = Field(default=60, ge=1)
     nephroai_api_key: str = ""
     max_image_pixels: int = Field(default=16_777_216, ge=1)
+    nephroai_serve_frontend: bool = False
+    nephroai_frontend_dist: str = ""
+    nephroai_run_migrations: bool = False
+    nephroai_session_scoping: bool = False
+    nephroai_evaluations_read_only: bool = False
 
     @property
     def resolved_model_path(self) -> str:
@@ -65,6 +70,21 @@ class Settings(BaseSettings):
     @property
     def metrics_enabled(self) -> bool:
         return self.nephroai_metrics_enabled
+
+    @property
+    def session_scoping_enabled(self) -> bool:
+        """Shared history is the default. Isolation stays opt-in."""
+
+        return self.nephroai_session_scoping
+
+    @property
+    def evaluations_read_only(self) -> bool:
+        """Block public evaluation writes on the hosted demo unless a key is set."""
+
+        if self.nephroai_evaluations_read_only:
+            return True
+        hosted = self.nephroai_serve_frontend or self.app_env.lower() == "production"
+        return hosted and not self.api_key_guard_enabled
 
     @property
     def rate_limit_enabled(self) -> bool:

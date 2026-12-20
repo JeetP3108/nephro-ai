@@ -14,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.core.metrics import observe_inference, observe_prediction, observe_upload_rejection
 from app.core.security import UploadValidationError, validate_image_bytes
+from app.core.visitor_session import current_session_id
 from app.db.models import ModelVersion, Prediction
 from app.db.session import get_db
 from app.ml.model_loader import ModelRegistryLoader
@@ -96,6 +97,7 @@ async def predict(
         research_only=adapter_result.research_only,
         latency_ms=latency_ms,
         request_id=request_id,
+        session_id=current_session_id(request),
     )
     db.add(prediction)
     db.flush()

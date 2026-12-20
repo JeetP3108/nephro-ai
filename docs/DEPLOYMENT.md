@@ -92,6 +92,27 @@ These are packaging options for a privately hosted research instance. They are n
 
 Do not publish Postgres, Grafana, or MLflow on a public interface without authentication and network controls.
 
+## Single-port hosted demo
+
+Use this mode when one process must serve the React workbench and FastAPI together, for example a public research demo. It does not replace `docker-compose.yml`.
+
+```bash
+python3 scripts/serve_demo.py
+```
+
+The entrypoint:
+
+1. Builds `frontend/` with `npm run build` when `frontend/dist` is missing
+2. Defaults `DATABASE_URL` to SQLite at `backend/data/nephroai.db` when no external URL is set
+3. Runs `alembic upgrade head`
+4. Serves the SPA, `/api/v1/*`, `/health`, `/ready`, and `/metrics` on `$PORT` (default `8000`)
+
+Browser navigations that send `Accept: text/html` receive the React app, including the System Health route at `/health`. JSON probes and API clients still hit FastAPI. Leave `NEPHROAI_MODEL_PATH` empty so `DemoModelAdapter` stays active with `mode: "demo"` and `research_only: true`. Uploaded images are validated in memory; persistence stores metadata only.
+
+The hosted demo keeps one shared history of predictions, feedback, and evaluation runs so every visitor can inspect the same stored records. The workbench stays open with no sign-in. `POST /api/v1/evaluations` is disabled on the public demo so visitors cannot store fabricated metrics.
+
+Equivalent process managers can run `python3 main.py` or `npm start` after `npm run build`.
+
 ## Local processes without Docker
 
 See the root `README.md` for venv, npm, and per-client commands. Use SQLite locally. Point `DATABASE_URL` at PostgreSQL when you want Compose-equivalent persistence.
