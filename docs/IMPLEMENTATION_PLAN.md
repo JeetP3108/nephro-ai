@@ -1,0 +1,85 @@
+# NephroAI Implementation Plan
+
+Phased roadmap for a research-only medical AI exploration and evaluation workbench. FastAPI remains the single source of truth in every phase.
+
+## Phase 0 — Audit docs, architecture, and Cursor rules
+
+- Audit `JeetP3108/Kidney-Disease-Classification-MLflow`
+- Write architecture, model card, limitations, and implementation plan
+- Add Cursor rules for architecture, frontend, backend, testing, and security
+- Add `TASKS.md`, `.env.example`, `.gitignore`, and README
+
+## Phase 1 — Modular FastAPI backend, schema, and tests
+
+- FastAPI app with settings, JSON logging, `X-Request-ID`, CORS, and upload validation
+- SQLAlchemy 2.0 models and Alembic initial migration
+- Swappable `ModelAdapter` with labeled `DemoModelAdapter`
+- API v1 for health, models, predict, predictions, evaluation, feedback, and stats
+- Pytest suite on SQLite; `ruff check` clean
+
+## Phase 2 — TensorFlow / VGG16 adapter and Grad-CAM
+
+- Implement a real `ModelAdapter` for a verified VGG16 artifact
+- Apply the same preprocessing used at training time, including `1/255` rescaling
+- Add Grad-CAM overlays without changing public API contracts
+- Keep `DemoModelAdapter` as the fallback when no verified artifact is loaded
+
+## Phase 3 — React / TypeScript enterprise UI
+
+- Strict TypeScript workbench using `#18354A` and `#426C94`
+- Consume FastAPI for models, prediction, history, feedback, and stats
+- Display research-only and demo labels from the API
+
+## Phase 4 — Streamlit playground
+
+- Researcher playground that calls FastAPI
+- Upload, threshold, and review-status exploration
+- No local model execution
+
+## Phase 5 — Plotly Dash evaluation analytics
+
+- Dash views over stored evaluation runs
+- Honest empty states when no runs exist
+- Confusion matrix and related charts only from persisted results
+
+## Phase 6 — MLflow registry integration
+
+- Register verified models and load them through `ModelRegistryLoader`
+- Record lineage from training run to served `ModelVersion`
+- Do not treat registry presence as clinical validation
+
+## Phase 7 — Evaluation pipeline
+
+- Repeatable evaluation jobs that write `EvaluationRun` rows
+- Store real metrics, sample counts, and confusion matrices
+- Keep training and evaluation preprocessing identical
+
+## Phase 8 — Prometheus and Grafana
+
+- Expose request, latency, and error metrics
+- Dashboards for API health and prediction volume
+- No image bytes or PII in metric labels
+
+## Phase 9 — Docker and GitHub Actions
+
+- Container images for the API and later clients
+- CI for `ruff`, `pytest`, and later frontend checks
+- Production `DATABASE_URL` pointing at PostgreSQL
+
+## Phase 10 — Optional documentation-grounded RAG assistant
+
+- Assistant that answers from project docs, model card, and limitations
+- Must refuse to invent metrics or clinical claims
+- Optional; not required for the core workbench
+
+## Phase 11 — Security and privacy hardening
+
+- Production CORS, secret handling, and dependency review
+- Confirm raw images are still not retained or logged
+- Document residual research-only risks
+
+## Phase 12 — Portfolio packaging
+
+- README, demo script, and architecture walkthrough for Full-Stack AI / Associate AI Applications Engineer review
+- Separate implemented features from planned work
+- No fabricated results

@@ -1,0 +1,16 @@
+---
+description: NephroAI architecture constraints for the modular monorepo
+alwaysApply: true
+---
+
+# Architecture
+
+- FastAPI is the single source of truth for business logic, inference, validation, and database persistence.
+- React, Streamlit, and Plotly Dash are later-phase clients. They consume FastAPI. They must not own inference, persistence, or metric computation.
+- Do not scaffold empty frontend, Streamlit, or Dash folders until those phases start.
+- Keep a modular monorepo: `backend/` now; client apps later, each talking only to FastAPI.
+- Model serving goes through the `ModelAdapter` interface. Swap adapters without changing API contracts.
+- If no verified trained artifact is loaded, serve `DemoModelAdapter` with `mode: "demo"` and `research_only: true`.
+- Persist prediction metadata only. Never store raw uploaded images on disk or in the database by default.
+- Evaluation endpoints return stored runs or an honest empty state. Never fabricate metrics, model outputs, clinical validation, HIPAA compliance, FDA approval, or GxP certification.
+- Frame every surface as research-only. This workbench is not a diagnostic device.

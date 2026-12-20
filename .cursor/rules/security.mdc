@@ -1,0 +1,17 @@
+---
+description: Security, privacy, and research-only constraints for NephroAI
+alwaysApply: true
+---
+
+# Security and privacy
+
+- Never retain raw uploaded images on disk or in the database by default.
+- Never log raw image bytes, secrets, credentials, or PII.
+- Never commit secrets. Use `.env.example` with placeholders only.
+- If a credential appears in any historical README or notebook, revoke and scrub it. Do not copy the secret into this repository.
+- Validate uploads by decoding bytes, not by trusting filename or Content-Type alone.
+- Enforce upload size limits, allowed formats, and dimension bounds.
+- Feedback text has a length limit and a PII warning. Do not solicit patient identifiers.
+- CORS origins are configurable. Do not use a wildcard in production.
+- Research-only framing is mandatory. Do not claim HIPAA compliance, FDA approval, GxP certification, or clinical validation.
+- Do not fabricate metrics, model outputs, or completed features.

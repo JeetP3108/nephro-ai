@@ -1,0 +1,65 @@
+"""System statistics from stored predictions only."""
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db.models import EvaluationRun, ModelVersion, Prediction, ResearcherFeedback
+from app.db.session import get_db
+from app.schemas.system import LatencyStats, SystemStatsResponse
+
+router = APIRouter(prefix="/system", tags=["system"])
+
+
+def _percentile(sorted_values: list[float], percentile: float) -> float:
+    if not sorted_values:
+        raise ValueError("percentile requires at least one value")
+    if len(sorted_values) == 1:
+        return sorted_values[0]
+    rank = (len(sorted_values) - 1) * percentile
+    lower = int(rank)
+    upper = min(lower + 1, len(sorted_values) - 1)
+    weight = rank - lower
+    return sorted_values[lower] * (1.0 - weight) + sorted_values[upper] * weight
+
+
+@router.get("/stats", response_model=SystemStatsResponse)
+def system_stats(db: Session = Depends(get_db)) -> SystemStatsResponse:
+    prediction_count = int(db.scalar(select(func.count()).select_from(Prediction)) or 0)
+    feedback_count = int(db.scalar(select(func.count()).select_from(ResearcherFeedback)) or 0)
+    evaluation_run_count = int(db.scalar(select(func.count()).select_from(EvaluationRun)) or 0)
+    model_count = int(db.scalar(select(func.count()).select_from(ModelVersion)) or 0)
+
+    status_rows = db.execute(
+        select(Prediction.review_status, func.count()).group_by(Prediction.review_status)
+    ).all()
+    review_status_counts = {status: int(count) for status, count in status_rows}
+
+    latency_stats: LatencyStats | None = None
+    if prediction_count:
+        latencies = sorted(
+            float(value) for value in db.scalars(select(Prediction.latency_ms)).all()
+        )
+        latency_stats = LatencyStats(
+            count=len(latencies),
+            min_ms=min(latencies),
+            max_ms=max(latencies),
+            mean_ms=round(sum(latencies) / len(latencies), 3),
+            p50_ms=round(_percentile(latencies, 0.50), 3),
+            p95_ms=round(_percentile(latencies, 0.95), 3),
+        )
+
+    message = (
+        "Latency statistics are computed from stored prediction measurements."
+        if latency_stats
+        else "No stored predictions are available for latency statistics."
+    )
+    return SystemStatsResponse(
+        prediction_count=prediction_count,
+        feedback_count=feedback_count,
+        evaluation_run_count=evaluation_run_count,
+        model_count=model_count,
+        review_status_counts=review_status_counts,
+        latency_ms=latency_stats,
+        message=message,
+    )

@@ -1,0 +1,18 @@
+---
+description: Frontend, Streamlit, and Dash client rules for NephroAI
+globs: frontend/**,streamlit/**,dash/**
+alwaysApply: false
+---
+
+# Frontend clients
+
+- Use strict TypeScript for the React enterprise UI (`#18354A` / `#426C94`).
+- Clients call FastAPI. They do not run models, write the database, or invent evaluation numbers.
+- Display `mode`, `research_only`, and review status from the API. Never relabel demo outputs as clinical results.
+- Show honest empty states when evaluation runs or metrics are absent.
+- Do not persist uploaded images in the browser beyond the current request unless a later phase explicitly adds a documented, opt-in path.
+- Do not log image bytes, secrets, or PII.
+- Planned clients (do not scaffold empty folders before their phase):
+  - React/TypeScript enterprise UI
+  - Streamlit playground
+  - Plotly Dash evaluation analytics

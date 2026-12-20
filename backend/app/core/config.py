@@ -1,0 +1,54 @@
+"""Environment-based application settings."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+_REPO_ROOT = _BACKEND_DIR.parent
+
+
+class Settings(BaseSettings):
+    """Runtime configuration loaded from the environment."""
+
+    model_config = SettingsConfigDict(
+        env_file=(_REPO_ROOT / ".env", _BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "NephroAI"
+    app_env: str = "development"
+    log_level: str = "INFO"
+    database_url: str = "sqlite:///./data/nephroai.db"
+    cors_origins: str = (
+        "http://localhost:3000,http://localhost:8501,http://localhost:8050"
+    )
+    max_upload_bytes: int = Field(default=10_485_760, ge=1)
+    min_image_dimension: int = Field(default=32, ge=1)
+    max_image_dimension: int = Field(default=4096, ge=1)
+    default_prediction_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    feedback_text_max_length: int = Field(default=2000, ge=1)
+    model_artifact_path: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def default_blank_database_url(cls, value: str) -> str:
+        if not value.strip():
+            return "sqlite:///./data/nephroai.db"
+        return value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

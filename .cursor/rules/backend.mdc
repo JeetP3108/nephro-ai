@@ -1,0 +1,19 @@
+---
+description: FastAPI backend implementation rules for NephroAI
+globs: backend/**
+alwaysApply: false
+---
+
+# Backend
+
+- Python 3.11+, FastAPI, Pydantic v2, pydantic-settings, SQLAlchemy 2.0, Alembic.
+- Type every public function, schema, and ORM model. Prefer explicit Pydantic models over untyped dicts.
+- FastAPI owns validation, inference orchestration, and persistence.
+- Load settings from the environment. Keep secrets out of source, logs, and API responses.
+- Use structured JSON logging and propagate `X-Request-ID`.
+- Validate uploads from actual bytes with Pillow. Accept JPEG, PNG, and WebP only. Reject corrupted, non-image, oversized, and extreme-dimension files.
+- Persist image SHA-256, format, dimensions, and byte size. Never persist or log raw image bytes.
+- `ModelRegistryLoader` loads and caches the adapter once per worker during app lifespan.
+- `DemoModelAdapter` must set `mode="demo"` and `research_only=True` and must not claim clinical accuracy.
+- PostgreSQL is the production database. SQLite is allowed for local pytest so tests need no external services.
+- Alembic owns schema changes. Do not hand-edit production tables.
