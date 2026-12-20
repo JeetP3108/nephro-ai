@@ -1,0 +1,88 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-navy: #18354a;
+  --color-steel: #426c94;
+  --color-canvas: #f5f7fa;
+}
+
+:root {
+  color-scheme: light;
+  --background: #f5f7fa;
+  --foreground: #18354a;
+  --card: #ffffff;
+  --card-foreground: #18354a;
+  --muted: #e8eef3;
+  --muted-foreground: #4b6274;
+  --border: #d5dee6;
+  --input: #d5dee6;
+  --ring: #426c94;
+  --primary: #18354a;
+  --primary-foreground: #f8fafc;
+  --accent: #426c94;
+  --accent-foreground: #f8fafc;
+  --destructive: #9b2c2c;
+  --destructive-foreground: #fff7f7;
+  --success: #1f6b4a;
+  --warning: #8a5a12;
+  --sidebar: #18354a;
+  --sidebar-foreground: #e8eef3;
+  --sidebar-muted: #9bb0c0;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0f1c27;
+  --foreground: #e8eef3;
+  --card: #18354a;
+  --card-foreground: #e8eef3;
+  --muted: #21445c;
+  --muted-foreground: #b7c6d2;
+  --border: #2d5470;
+  --input: #2d5470;
+  --ring: #7ba3c9;
+  --primary: #d6e4ef;
+  --primary-foreground: #102433;
+  --accent: #7ba3c9;
+  --accent-foreground: #102433;
+  --destructive: #f0a8a8;
+  --destructive-foreground: #3b1212;
+  --success: #7dcea0;
+  --warning: #e0b15a;
+  --sidebar: #102433;
+  --sidebar-foreground: #e8eef3;
+  --sidebar-muted: #9bb0c0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+* {
+  border-color: var(--border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

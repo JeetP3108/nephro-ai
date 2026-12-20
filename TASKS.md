@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phases 0 and 1 are complete. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0, 1, and 3 are complete. Later phases stay open until their code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -34,7 +34,11 @@ Checklist for Phases 0–12. Phases 0 and 1 are complete. Later phases stay open
 
 ## Phase 3 — React / TypeScript enterprise UI
 
-- [ ] Build the `#18354A` / `#426C94` workbench against FastAPI
+- [x] Scaffold `frontend/` with Vite, React, strict TypeScript, Tailwind, and the `#18354A` / `#426C94` design system
+- [x] Add typed FastAPI client contracts, TanStack Query, and React Router workspace pages
+- [x] Implement Overview, Model Explorer, Evaluation, Registry, History, Feedback, Health, and Docs
+- [x] Show research-only, demo-mode, and honest empty evaluation states from the API
+- [x] Add Vitest + React Testing Library coverage and pass typecheck, lint, test, and build
 
 ## Phase 4 — Streamlit playground
 

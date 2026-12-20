@@ -2,7 +2,7 @@
 
 NephroAI is a research-only medical AI model exploration and evaluation workbench. FastAPI owns business logic, inference, validation, and persistence. Later clients consume that API.
 
-This document describes the target system. Phases 0 and 1 implement the audit docs, Cursor rules, and FastAPI backend. Client apps, MLflow, Prometheus/Grafana, Docker, and GitHub Actions are planned.
+This document describes the target system. Phases 0, 1, and 3 implement the audit docs, Cursor rules, FastAPI backend, and React/TypeScript workbench. Streamlit, Dash, MLflow, Prometheus/Grafana, Docker, and GitHub Actions are planned.
 
 ## Design principles
 
@@ -97,7 +97,7 @@ request image bytes
 
 | Client | Role | Status |
 | --- | --- | --- |
-| React / TypeScript | Enterprise workbench UI using `#18354A` and `#426C94` | Planned (Phase 3) |
+| React / TypeScript | Enterprise workbench UI using `#18354A` and `#426C94` | Implemented (Phase 3) |
 | Streamlit | Interactive playground for researchers | Planned (Phase 4) |
 | Plotly Dash | Evaluation analytics | Planned (Phase 5) |
 | RAG assistant | Documentation-grounded helper over project docs | Optional (Phase 10) |

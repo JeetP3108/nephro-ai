@@ -4,7 +4,7 @@
 
 | Field | Value |
 | --- | --- |
-| Workbench | NephroAI Phases 0–1 |
+| Workbench | NephroAI Phases 0–1 and 3 |
 | Loaded adapter | `DemoModelAdapter` |
 | Mode | `demo` |
 | Research only | `true` |
