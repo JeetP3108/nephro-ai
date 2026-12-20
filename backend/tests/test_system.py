@@ -24,6 +24,9 @@ def test_system_stats_empty_latency(client: TestClient) -> None:
     assert payload["latency_ms"] is None
     assert payload["model_count"] >= 1
     assert "No stored predictions" in payload["message"]
+    assert payload["posture"]["metrics_enabled"] is True
+    assert payload["posture"]["rate_limit_enabled"] is False
+    assert payload["posture"]["api_key_guard_enabled"] is False
 
 
 def test_system_stats_uses_measured_latency(client: TestClient) -> None:

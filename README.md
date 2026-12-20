@@ -18,7 +18,9 @@ This project does **not** claim clinical validation, HIPAA compliance, FDA appro
 | 5 — Plotly Dash evaluation analytics | Complete | Operational charts, honest evaluation empty states, feedback signals |
 | 6 — MLflow experiment tracking and registry | Complete | Optional tracking, research lifecycle tags, read-only status |
 | 7 — Evaluation pipeline | Complete | Held-out runner stores real metrics only |
-| 8–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
+| 8 — Prometheus and Grafana | Complete | `/metrics`, scrape config, pre-provisioned dashboard |
+| 9 — Security and responsible AI | Complete | Headers, rate limits, optional API key, upload/audit hardening |
+| 10–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Implemented in Phases 0–1
 
@@ -84,12 +86,26 @@ If `NEPHROAI_MODEL_PATH` is empty, the API serves the labeled demo adapter. Demo
 - Registered versions use research lifecycle tags `research-candidate` and `archived`
 - `GET /api/v1/system/mlflow` reports read-only tracking status and degrades when MLflow is unconfigured
 
-## Planned after Phase 7
+### Phase 8
 
-- Phase 8: Prometheus and Grafana
-- Phase 9: Docker and GitHub Actions
-- Phase 10: Optional documentation-grounded RAG assistant
-- Phase 11: Security and privacy hardening
+- FastAPI exposes `GET /metrics` in Prometheus text format
+- Low-cardinality series cover HTTP traffic, inference latency, predictions, upload rejections, feedback, and adapter readiness
+- Metric labels use normalized route templates and never include raw UUIDs, image bytes, or PII
+- `observability/prometheus/prometheus.yml` scrapes the API
+- Grafana datasource and dashboard JSON are pre-provisioned under `observability/grafana/provisioning/`
+
+### Phase 9
+
+- Security headers and a strict configurable CORS allow-list
+- In-memory sliding-window rate limiting for predict and write endpoints, returning HTTP 429 with `Retry-After`
+- Optional `NEPHROAI_API_KEY` guard, disabled when unset so local demos stay frictionless
+- Pillow decompression-bomb limits, magic-byte checks, and audit events for prediction, feedback, evaluation, upload rejection, and auth rejection
+- Threat model and responsible-AI boundaries in `docs/SECURITY.md` and `docs/RESPONSIBLE_AI.md`
+
+## Planned after Phase 9
+
+- Phase 10: Docker and GitHub Actions
+- Phase 11: Optional documentation-grounded RAG assistant
 - Phase 12: Portfolio packaging
 
 ## Run the backend
@@ -111,6 +127,8 @@ ruff check .
 ```
 
 Use SQLite for local work. Point `DATABASE_URL` at PostgreSQL in production. Leave `NEPHROAI_MODEL_PATH` empty until a verified artifact exists; the API then serves the labeled demo adapter.
+
+Prometheus can scrape `http://localhost:8000/metrics`. See `observability/README.md` for the Grafana dashboard. Leave `NEPHROAI_API_KEY` empty unless you want write endpoints to require `X-API-Key`.
 
 Install TensorFlow only when serving or evaluating a real checkpoint:
 
@@ -199,6 +217,9 @@ ruff check .
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
 - [Model card](docs/MODEL_CARD.md)
 - [Limitations](docs/LIMITATIONS.md)
+- [Security](docs/SECURITY.md)
+- [Responsible AI](docs/RESPONSIBLE_AI.md)
+- [Observability](observability/README.md)
 - [Task checklist](TASKS.md)
 
 ## License

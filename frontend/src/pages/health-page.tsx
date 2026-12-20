@@ -90,6 +90,24 @@ export function HealthPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Observability and security posture</CardTitle>
+          <CardDescription>
+            Read-only flags from GET /api/v1/system/stats. These controls do not imply clinical
+            certification.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <p>Metrics enabled: {statsQuery.data?.posture ? String(statsQuery.data.posture.metrics_enabled) : "—"}</p>
+          <p>Rate limit active: {statsQuery.data?.posture ? String(statsQuery.data.posture.rate_limit_enabled) : "—"}</p>
+          <p>
+            API key guard active:{" "}
+            {statsQuery.data?.posture ? String(statsQuery.data.posture.api_key_guard_enabled) : "—"}
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Latency summary</CardTitle>
           <CardDescription>{statsQuery.data?.message ?? "Waiting for stored measurements."}</CardDescription>
         </CardHeader>

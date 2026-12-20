@@ -1,0 +1,13 @@
+# Scrape the FastAPI research API. Metric labels never include UUIDs, PII, or image bytes.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: nephroai-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["localhost:8000"]
+        labels:
+          service: nephroai
+          environment: local

@@ -39,6 +39,14 @@ def test_validate_rejects_oversized_payload() -> None:
     assert exc.value.code == "file_too_large"
 
 
+def test_validate_rejects_magic_mismatch_and_gif() -> None:
+    settings = get_settings()
+    gif_bytes = make_image_bytes(image_format="GIF")
+    with pytest.raises(UploadValidationError) as gif_exc:
+        validate_image_bytes(gif_bytes, settings)
+    assert gif_exc.value.code == "unsupported_format"
+
+
 def test_validate_rejects_extreme_dimensions() -> None:
     settings = get_settings()
     too_small = make_image_bytes(size=(16, 16))

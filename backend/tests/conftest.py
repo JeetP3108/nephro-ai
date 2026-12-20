@@ -16,6 +16,10 @@ os.environ["CORS_ORIGINS"] = "http://localhost:3000"
 os.environ["MODEL_ARTIFACT_PATH"] = ""
 os.environ["NEPHROAI_MODEL_PATH"] = ""
 os.environ["MLFLOW_TRACKING_URI"] = ""
+os.environ["NEPHROAI_METRICS_ENABLED"] = "true"
+os.environ["NEPHROAI_RATE_LIMIT_ENABLED"] = "false"
+os.environ["NEPHROAI_API_KEY"] = ""
+os.environ["MAX_IMAGE_PIXELS"] = "16777216"
 
 import pytest
 from app.core.config import get_settings

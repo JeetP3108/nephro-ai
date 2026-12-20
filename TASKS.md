@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phases 0–6 are complete. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0–9 are complete. Later phases stay open until their code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -69,19 +69,25 @@ Checklist for Phases 0–12. Phases 0–6 are complete. Later phases stay open u
 
 ## Phase 8 — Prometheus and Grafana
 
-- [ ] Export API metrics and build dashboards
+- [x] Export low-cardinality API metrics at `GET /metrics`
+- [x] Add Prometheus scrape config and a pre-provisioned Grafana dashboard
+- [x] Keep image bytes, PII, and raw UUIDs out of metric labels
 
-## Phase 9 — Docker and GitHub Actions
+## Phase 9 — Security and responsible AI hardening
+
+- [x] Add security headers and strict configurable CORS
+- [x] Add configurable in-memory rate limiting for predict and write endpoints
+- [x] Add an optional constant-time `X-API-Key` guard, disabled when unset
+- [x] Harden upload, decompression-bomb, magic-byte, and audit-event coverage
+- [x] Document the threat model, zero-retention guarantees, and research-only boundaries
+
+## Phase 10 — Docker and GitHub Actions
 
 - [ ] Containerize services and add CI for lint and tests
 
-## Phase 10 — Optional documentation-grounded RAG assistant
+## Phase 11 — Optional documentation-grounded RAG assistant
 
 - [ ] Answer from project docs only; refuse invented metrics
-
-## Phase 11 — Security and privacy hardening
-
-- [ ] Production CORS, secret handling, and retention review
 
 ## Phase 12 — Portfolio packaging
 

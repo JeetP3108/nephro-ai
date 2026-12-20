@@ -160,6 +160,12 @@ export interface LatencyStats {
   p95_ms: number;
 }
 
+export interface SecurityPosture {
+  metrics_enabled: boolean;
+  rate_limit_enabled: boolean;
+  api_key_guard_enabled: boolean;
+}
+
 export interface SystemStatsResponse {
   prediction_count: number;
   feedback_count: number;
@@ -168,6 +174,7 @@ export interface SystemStatsResponse {
   review_status_counts: Record<string, number>;
   latency_ms: LatencyStats | null;
   message: string;
+  posture?: SecurityPosture;
 }
 
 export interface MLflowStatusResponse {

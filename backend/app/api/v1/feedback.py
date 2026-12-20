@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.audit import FEEDBACK_CREATED, add_audit_event
 from app.core.config import Settings, get_settings
-from app.db.models import AuditEvent, Prediction, ResearcherFeedback
+from app.core.metrics import observe_feedback
+from app.db.models import Prediction, ResearcherFeedback
 from app.db.session import get_db
 from app.schemas.common import Page
 from app.schemas.feedback import PII_WARNING, FeedbackCreate, FeedbackResponse
@@ -44,21 +46,20 @@ def create_feedback(
     )
     db.add(feedback)
     db.flush()
-    db.add(
-        AuditEvent(
-            event_type="feedback_created",
-            actor=None,
-            resource_type="feedback",
-            resource_id=str(feedback.id),
-            request_id=getattr(request.state, "request_id", ""),
-            details={
-                "prediction_id": str(payload.prediction_id),
-                "category": payload.category,
-            },
-        )
+    add_audit_event(
+        db,
+        event_type=FEEDBACK_CREATED,
+        resource_type="feedback",
+        resource_id=str(feedback.id),
+        request_id=getattr(request.state, "request_id", ""),
+        details={
+            "prediction_id": str(payload.prediction_id),
+            "category": payload.category,
+        },
     )
     db.commit()
     db.refresh(feedback)
+    observe_feedback()
     return FeedbackResponse(
         id=feedback.id,
         prediction_id=feedback.prediction_id,

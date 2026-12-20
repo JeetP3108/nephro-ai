@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
+from app.core.metrics import set_adapter_ready
 from app.db.session import ping_database
 from app.schemas.common import HealthResponse, ReadyResponse
 
@@ -33,6 +34,7 @@ def ready(request: Request) -> ReadyResponse | JSONResponse:
         adapter_ok = adapter.is_ready()
         adapter_mode = adapter.mode
         research_only = adapter.research_only
+        set_adapter_ready(adapter_ok)
 
     payload = ReadyResponse(
         status="ready" if database_ok and adapter_ok else "not_ready",

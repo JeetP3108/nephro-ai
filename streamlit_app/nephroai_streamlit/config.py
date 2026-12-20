@@ -30,6 +30,7 @@ class StreamlitSettings(BaseSettings):
     )
 
     nephroai_api_base_url: str = Field(default=DEFAULT_API_BASE_URL, alias="NEPHROAI_API_BASE_URL")
+    nephroai_api_key: str = Field(default="", alias="NEPHROAI_API_KEY")
     api_timeout_seconds: float = Field(default=20.0, ge=1.0)
 
 

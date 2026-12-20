@@ -137,6 +137,9 @@ class NephroAIClient:
         accept_statuses: set[int] | None = None,
     ) -> Any:
         headers = {"X-Request-ID": str(uuid.uuid4())}
+        api_key = get_settings().nephroai_api_key.strip()
+        if api_key:
+            headers["X-API-Key"] = api_key
         query = {key: value for key, value in (params or {}).items() if value is not None}
         try:
             response = self._client.request(
