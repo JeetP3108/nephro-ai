@@ -1,0 +1,15 @@
+---
+description: Testing rules for NephroAI backend and later clients
+alwaysApply: true
+---
+
+# Testing
+
+- Run `pytest` and `ruff check` in `backend/` before considering backend work complete. Both must pass with zero errors.
+- Tests must run with zero external services. Use SQLite for pytest.
+- Cover every API endpoint, including valid requests and failure paths.
+- Upload tests must include valid images plus corrupted, non-image, oversized, and extreme-dimension files.
+- Assert threshold flagging, pagination, feedback foreign-key integrity, empty evaluation handling, and `X-Request-ID` headers.
+- Never assert fabricated metrics. Empty evaluation stores must return an honest empty state.
+- Demo adapter tests must assert determinism from the image SHA-256 digest and explicit `mode="demo"` / `research_only=True`.
+- Do not write raw uploaded images to disk in tests except ephemeral in-memory fixtures.

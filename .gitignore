@@ -1,0 +1,60 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Local databases and runtime data
+*.db
+*.sqlite
+*.sqlite3
+data/
+backend/data/
+
+# Uploads — raw images must not be retained
+uploads/
+tmp/
+*.jpg
+*.jpeg
+*.png
+*.webp
+
+# Model artifacts (loaded at runtime, not committed by default)
+*.h5
+*.keras
+*.pt
+*.onnx
+artifacts/
+mlruns/
+
+# Node / later clients
+node_modules/
+.next/
+dist-ssr/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
