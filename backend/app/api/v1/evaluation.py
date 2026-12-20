@@ -94,10 +94,19 @@ def create_evaluation_run(
     request: Request,
     db: Session = Depends(get_db),
 ) -> EvaluationRun:
-    if get_settings().session_scoping_enabled:
+    settings = get_settings()
+    if settings.evaluations_read_only:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Evaluation submissions are disabled on the hosted demo.",
+        )
+    if (
+        (settings.nephroai_serve_frontend or settings.app_env.lower() == "production")
+        and not settings.api_key_guard_enabled
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Evaluation submissions require a configured API key in hosted mode.",
         )
     model = _resolve_model(db, payload.model_id)
     matrix_total = sum(sum(row) for row in payload.confusion_matrix)

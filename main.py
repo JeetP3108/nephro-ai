@@ -30,6 +30,7 @@ os.environ.setdefault("NEPHROAI_SERVE_FRONTEND", "true")
 os.environ.setdefault("NEPHROAI_FRONTEND_DIST", str(FRONTEND_DIST))
 os.environ.setdefault("NEPHROAI_RUN_MIGRATIONS", "true")
 os.environ["NEPHROAI_SESSION_SCOPING"] = "false"
+os.environ["NEPHROAI_EVALUATIONS_READ_ONLY"] = "true"
 os.environ.setdefault("APP_ENV", "production")
 os.environ.setdefault("NEPHROAI_RATE_LIMIT_ENABLED", "true")
 os.environ.setdefault("NEPHROAI_METRICS_ENABLED", "false")
