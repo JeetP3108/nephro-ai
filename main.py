@@ -18,8 +18,24 @@ for path in (str(BACKEND_DIR), str(REPO_ROOT)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+def _hosted_sqlite_url() -> str:
+    """Use a writable SQLite path. Serverless hosts often mount the app read-only."""
+
+    candidates = (BACKEND_DIR / "data", Path("/tmp/nephroai"))
+    for directory in candidates:
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+            probe = directory / ".write-test"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            return f"sqlite:///{directory / 'nephroai.db'}"
+        except OSError:
+            continue
+    return "sqlite:////tmp/nephroai.db"
+
+
 # Hosted defaults. Explicit environment values still win.
-_DEFAULT_SQLITE = f"sqlite:///{BACKEND_DIR / 'data' / 'nephroai.db'}"
+_DEFAULT_SQLITE = _hosted_sqlite_url()
 os.environ.setdefault("DATABASE_URL", _DEFAULT_SQLITE)
 if not os.environ.get("DATABASE_URL", "").strip():
     os.environ["DATABASE_URL"] = _DEFAULT_SQLITE

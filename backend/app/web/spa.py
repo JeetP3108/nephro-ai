@@ -114,7 +114,8 @@ class SpaFallbackMiddleware(BaseHTTPMiddleware):
         if static_file is not None:
             return FileResponse(static_file)
 
-        if html_navigation:
+        # Host probes and plain GET / may omit Accept: text/html.
+        if html_navigation or path in {"/", ""}:
             return FileResponse(dist / "index.html", media_type="text/html")
 
         return await call_next(request)

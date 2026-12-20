@@ -4,6 +4,5 @@ observability
 **/tests
 **/.venv
 **/node_modules
-frontend/dist
 backend/data
 **/*.db
