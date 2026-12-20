@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.core.showcase import visible_to_visit
 from app.core.visitor_session import current_session_id
 from app.db.models import EvaluationRun, ModelVersion, Prediction, ResearcherFeedback
 from app.db.session import get_db
@@ -40,10 +41,10 @@ def system_stats(
     settings: Settings = Depends(get_settings),
 ) -> SystemStatsResponse:
     session_id = current_session_id(request)
-    prediction_filters = [Prediction.session_id == session_id] if session_id is not None else []
-    feedback_filters = (
-        [ResearcherFeedback.session_id == session_id] if session_id is not None else []
-    )
+    prediction_visibility = visible_to_visit(Prediction.session_id, session_id)
+    feedback_visibility = visible_to_visit(ResearcherFeedback.session_id, session_id)
+    prediction_filters = [prediction_visibility] if prediction_visibility is not None else []
+    feedback_filters = [feedback_visibility] if feedback_visibility is not None else []
     evaluation_filters = (
         [EvaluationRun.session_id == session_id] if session_id is not None else []
     )

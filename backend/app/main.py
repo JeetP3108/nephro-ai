@@ -23,7 +23,7 @@ from app.core.middleware import (
 )
 from app.core.visitor_session import VisitorSessionMiddleware
 from app.db.migrate import upgrade_database
-from app.db.seed import seed_model_version
+from app.db.seed import seed_model_version, seed_showcase_runs
 from app.db.session import configure_session, get_session_factory, init_db
 from app.ml.model_loader import ModelRegistryLoader
 from app.web.spa import SpaFallbackMiddleware, resolve_frontend_dist
@@ -46,7 +46,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     set_adapter_ready(adapter.is_ready())
     session = get_session_factory()()
     try:
-        seed_model_version(session, adapter)
+        model = seed_model_version(session, adapter)
+        if settings.session_scoping_enabled:
+            seed_showcase_runs(session, model)
     finally:
         session.close()
     logger.info(

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import FEEDBACK_CREATED, add_audit_event
 from app.core.config import Settings, get_settings
 from app.core.metrics import observe_feedback
+from app.core.showcase import is_showcase_session, record_visible, visible_to_visit
 from app.core.visitor_session import current_session_id
 from app.db.models import Prediction, ResearcherFeedback
 from app.db.session import get_db
@@ -35,10 +36,15 @@ def create_feedback(
         )
     prediction = db.get(Prediction, payload.prediction_id)
     session_id = current_session_id(request)
-    if prediction is None or (session_id is not None and prediction.session_id != session_id):
+    if prediction is None or not record_visible(prediction.session_id, session_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prediction not found.",
+        )
+    if is_showcase_session(prediction.session_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Showcase runs are read-only.",
         )
 
     feedback = ResearcherFeedback(
@@ -69,6 +75,7 @@ def create_feedback(
         category=feedback.category,  # type: ignore[arg-type]
         comment=feedback.comment,
         created_at=feedback.created_at,
+        showcase=is_showcase_session(feedback.session_id),
         pii_warning=PII_WARNING,
     )
 
@@ -83,8 +90,9 @@ def list_feedback(
 ) -> Page[FeedbackResponse]:
     filters = []
     session_id = current_session_id(request)
-    if session_id is not None:
-        filters.append(ResearcherFeedback.session_id == session_id)
+    visibility = visible_to_visit(ResearcherFeedback.session_id, session_id)
+    if visibility is not None:
+        filters.append(visibility)
     if prediction_id is not None:
         filters.append(ResearcherFeedback.prediction_id == prediction_id)
 
@@ -103,6 +111,7 @@ def list_feedback(
             category=row.category,  # type: ignore[arg-type]
             comment=row.comment,
             created_at=row.created_at,
+            showcase=is_showcase_session(row.session_id),
             pii_warning=PII_WARNING,
         )
         for row in rows

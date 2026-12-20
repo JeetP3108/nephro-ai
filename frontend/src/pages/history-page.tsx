@@ -62,7 +62,7 @@ export function HistoryPage() {
       return items;
     }
     return items.filter((item) =>
-      [item.id, item.predicted_label, item.image_sha256, item.image_format, item.mode]
+      [item.id, item.predicted_label, item.image_sha256, item.image_format, item.mode, item.showcase ? "showcase" : ""]
         .join(" ")
         .toLowerCase()
         .includes(needle),
@@ -166,7 +166,12 @@ export function HistoryPage() {
                     onClick={() => setSelectedId(item.id)}
                   >
                     <TableCell className="font-mono text-xs">{shortId(item.id)}</TableCell>
-                    <TableCell>{item.predicted_label}</TableCell>
+                    <TableCell>
+                      {item.predicted_label}
+                      {item.showcase ? (
+                        <span className="ml-2 text-xs text-[var(--muted-foreground)]">Showcase</span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{formatPercent(item.confidence)}</TableCell>
                     <TableCell>
                       <ReviewStatusBadge status={item.review_status} />
@@ -202,6 +207,9 @@ export function HistoryPage() {
             <p className="font-mono text-xs">{detailQuery.data.id}</p>
             <div className="flex flex-wrap gap-2">
               <ReviewStatusBadge status={detailQuery.data.review_status} />
+              {detailQuery.data.showcase ? (
+                <span className="text-xs text-[var(--muted-foreground)]">Synthetic showcase run</span>
+              ) : null}
             </div>
             <p>
               Predicted label: <strong>{detailQuery.data.predicted_label}</strong>

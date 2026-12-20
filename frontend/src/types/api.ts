@@ -81,6 +81,7 @@ export interface PredictionResponse {
   latency_ms: number;
   request_id: string;
   created_at: string;
+  showcase?: boolean;
   include_gradcam?: boolean;
   gradcam?: GradCAMResponse | null;
   gradcam_notice?: string | null;
@@ -99,6 +100,7 @@ export interface PredictionListItem {
   research_only: boolean;
   latency_ms: number;
   created_at: string;
+  showcase?: boolean;
 }
 
 export interface PredictFormFields {
@@ -148,6 +150,7 @@ export interface FeedbackResponse {
   category: FeedbackCategory;
   comment: string;
   created_at: string;
+  showcase?: boolean;
   pii_warning: string;
 }
 
