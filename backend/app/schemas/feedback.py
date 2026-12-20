@@ -36,4 +36,5 @@ class FeedbackResponse(BaseModel):
     category: FeedbackCategory
     comment: str
     created_at: datetime
+    showcase: bool = False
     pii_warning: str = PII_WARNING

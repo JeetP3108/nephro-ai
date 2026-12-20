@@ -107,7 +107,12 @@ export function OverviewPage() {
                 {predictionsQuery.data.items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-mono text-xs">{shortId(item.id)}</TableCell>
-                    <TableCell>{item.predicted_label}</TableCell>
+                    <TableCell>
+                      {item.predicted_label}
+                      {item.showcase ? (
+                        <span className="ml-2 text-xs text-[var(--muted-foreground)]">Showcase</span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{formatPercent(item.confidence)}</TableCell>
                     <TableCell>
                       <ReviewStatusBadge status={item.review_status} />

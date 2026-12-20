@@ -78,6 +78,13 @@ def test_html_navigation_serves_spa_including_health_route(spa_client: TestClien
         assert response.headers["X-Request-ID"]
 
 
+def test_root_serves_spa_without_html_accept(spa_client: TestClient) -> None:
+    response = spa_client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "NephroAI SPA" in response.text
+
+
 def test_json_probes_and_metrics_stay_on_fastapi(spa_client: TestClient) -> None:
     health = spa_client.get("/health", headers={"Accept": "application/json"})
     ready = spa_client.get("/ready", headers={"Accept": "application/json"})

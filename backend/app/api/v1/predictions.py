@@ -6,6 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.showcase import (
+    SHOWCASE_DISCLAIMER,
+    is_showcase_session,
+    record_visible,
+    visible_to_visit,
+)
 from app.core.visitor_session import current_session_id
 from app.db.models import Prediction
 from app.db.session import get_db
@@ -28,8 +34,9 @@ def list_predictions(
 ) -> Page[PredictionListItem]:
     filters = []
     session_id = current_session_id(request)
-    if session_id is not None:
-        filters.append(Prediction.session_id == session_id)
+    visibility = visible_to_visit(Prediction.session_id, session_id)
+    if visibility is not None:
+        filters.append(visibility)
     if model_id is not None:
         filters.append(Prediction.model_id == model_id)
     if review_status is not None:
@@ -44,7 +51,7 @@ def list_predictions(
     total = int(db.scalar(count_stmt) or 0)
     rows = db.scalars(list_stmt.offset((page - 1) * page_size).limit(page_size)).all()
     return Page[PredictionListItem](
-        items=[PredictionListItem.model_validate(row) for row in rows],
+        items=[_list_item(row) for row in rows],
         page=page,
         page_size=page_size,
         total=total,
@@ -59,12 +66,16 @@ def get_prediction(
 ) -> PredictionResponse:
     prediction = db.get(Prediction, prediction_id)
     session_id = current_session_id(request)
-    if prediction is None or (session_id is not None and prediction.session_id != session_id):
+    if prediction is None or not record_visible(prediction.session_id, session_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prediction not found.",
         )
-    disclaimer = DEMO_DISCLAIMER if prediction.mode == "demo" else MODEL_DISCLAIMER
+    showcase = is_showcase_session(prediction.session_id)
+    if showcase:
+        disclaimer = SHOWCASE_DISCLAIMER
+    else:
+        disclaimer = DEMO_DISCLAIMER if prediction.mode == "demo" else MODEL_DISCLAIMER
     return PredictionResponse(
         id=prediction.id,
         model_id=prediction.model_id,
@@ -84,10 +95,29 @@ def get_prediction(
         latency_ms=prediction.latency_ms,
         request_id=prediction.request_id,
         created_at=prediction.created_at,
+        showcase=showcase,
         include_gradcam=False,
         gradcam=None,
         gradcam_notice=(
             "Grad-CAM overlays are computed in memory for the current request only "
             "and are not persisted."
         ),
+    )
+
+
+def _list_item(row: Prediction) -> PredictionListItem:
+    return PredictionListItem(
+        id=row.id,
+        model_id=row.model_id,
+        image_sha256=row.image_sha256,
+        image_format=row.image_format,
+        predicted_label=row.predicted_label,
+        confidence=row.confidence,
+        threshold=row.threshold,
+        review_status=row.review_status,  # type: ignore[arg-type]
+        mode=row.mode,
+        research_only=row.research_only,
+        latency_ms=row.latency_ms,
+        created_at=row.created_at,
+        showcase=is_showcase_session(row.session_id),
     )

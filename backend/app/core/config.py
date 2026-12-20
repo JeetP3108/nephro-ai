@@ -73,7 +73,7 @@ class Settings(BaseSettings):
 
     @property
     def session_scoping_enabled(self) -> bool:
-        """Shared history is the default. Isolation stays opt-in."""
+        """Visit isolation is opt-in. The hosted demo turns it on."""
 
         return self.nephroai_session_scoping
 

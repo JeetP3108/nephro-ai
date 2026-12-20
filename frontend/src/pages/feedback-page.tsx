@@ -84,7 +84,10 @@ export function FeedbackPage() {
             {(feedbackQuery.data?.items ?? []).map((item) => (
               <article key={item.id} className="rounded-md border border-[var(--border)] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{FEEDBACK_CATEGORY_LABELS[item.category]}</p>
+                  <p className="text-sm font-medium">
+                    {FEEDBACK_CATEGORY_LABELS[item.category]}
+                    {item.showcase ? " · Showcase" : ""}
+                  </p>
                   <p className="font-mono text-xs text-[var(--muted-foreground)]">
                     {shortId(item.prediction_id)}
                   </p>

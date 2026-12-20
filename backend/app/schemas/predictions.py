@@ -39,6 +39,7 @@ class PredictionResponse(BaseModel):
     latency_ms: float
     request_id: str
     created_at: datetime
+    showcase: bool = False
     include_gradcam: bool = False
     gradcam: GradCAMResponse | None = None
     gradcam_notice: str | None = None
@@ -59,6 +60,7 @@ class PredictionListItem(BaseModel):
     research_only: bool
     latency_ms: float
     created_at: datetime
+    showcase: bool = False
 
 
 class PredictForm(BaseModel):
