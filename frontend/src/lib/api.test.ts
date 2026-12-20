@@ -134,4 +134,14 @@ describe("API service", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(payload)));
     await expect(listModels()).resolves.toEqual(payload);
   });
+
+  it("never attaches a bundled API key to browser requests", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listModels();
+
+    const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(headers.has("X-API-Key")).toBe(false);
+  });
 });
