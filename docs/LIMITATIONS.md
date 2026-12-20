@@ -54,7 +54,7 @@ The legacy README included DagsHub MLflow tracking username and password values 
 - Demo outputs are deterministic hashes, labeled `mode: "demo"` and `research_only: true`. They must not be reported as accuracy.
 - Evaluation tables start empty. `/api/v1/evaluation` returns an honest empty state until a later phase stores real runs.
 - Grad-CAM is not implemented.
-- The React/TypeScript workbench is implemented. Streamlit and Plotly Dash clients are not in this release.
+- The React/TypeScript workbench, Streamlit playground, and Plotly Dash dashboard are implemented as FastAPI clients.
 - SQLite is the local and pytest default. PostgreSQL is the production target and is not required to run Phase 1 tests.
 - The API does not authenticate users. It is a local research workbench, not a hosted clinical service.
 - No HIPAA compliance, FDA approval, GxP certification, or clinical validation is claimed or implied.
