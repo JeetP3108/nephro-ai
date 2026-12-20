@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Prediction
 from app.db.session import get_db
 from app.ml.demo_adapter import DEMO_DISCLAIMER
+from app.ml.model_adapter import MODEL_DISCLAIMER
 from app.schemas.common import Page
 from app.schemas.predictions import PredictionListItem, PredictionResponse, ReviewStatus
 
@@ -53,11 +54,7 @@ def get_prediction(prediction_id: UUID, db: Session = Depends(get_db)) -> Predic
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Prediction not found.",
         )
-    disclaimer = (
-        DEMO_DISCLAIMER
-        if prediction.mode == "demo"
-        else "Research-only model output. Not a diagnosis."
-    )
+    disclaimer = DEMO_DISCLAIMER if prediction.mode == "demo" else MODEL_DISCLAIMER
     return PredictionResponse(
         id=prediction.id,
         model_id=prediction.model_id,
@@ -77,4 +74,10 @@ def get_prediction(prediction_id: UUID, db: Session = Depends(get_db)) -> Predic
         latency_ms=prediction.latency_ms,
         request_id=prediction.request_id,
         created_at=prediction.created_at,
+        include_gradcam=False,
+        gradcam=None,
+        gradcam_notice=(
+            "Grad-CAM overlays are computed in memory for the current request only "
+            "and are not persisted."
+        ),
     )

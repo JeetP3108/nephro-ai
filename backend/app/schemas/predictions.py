@@ -9,6 +9,15 @@ from pydantic import BaseModel, ConfigDict, Field
 ReviewStatus = Literal["above_threshold", "requires_research_review"]
 
 
+class GradCAMResponse(BaseModel):
+    overlay_png_base64: str
+    heatmap_png_base64: str
+    target_layer: str
+    target_class: str
+    target_class_index: int
+    colormap: str = "jet"
+
+
 class PredictionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -30,6 +39,9 @@ class PredictionResponse(BaseModel):
     latency_ms: float
     request_id: str
     created_at: datetime
+    include_gradcam: bool = False
+    gradcam: GradCAMResponse | None = None
+    gradcam_notice: str | None = None
 
 
 class PredictionListItem(BaseModel):
@@ -52,3 +64,4 @@ class PredictionListItem(BaseModel):
 class PredictForm(BaseModel):
     model_id: UUID | None = None
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+    include_gradcam: bool = False

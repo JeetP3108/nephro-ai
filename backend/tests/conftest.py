@@ -14,6 +14,8 @@ os.environ["MAX_IMAGE_DIMENSION"] = "256"
 os.environ["FEEDBACK_TEXT_MAX_LENGTH"] = "200"
 os.environ["CORS_ORIGINS"] = "http://localhost:3000"
 os.environ["MODEL_ARTIFACT_PATH"] = ""
+os.environ["NEPHROAI_MODEL_PATH"] = ""
+os.environ["MLFLOW_TRACKING_URI"] = ""
 
 import pytest
 from app.core.config import get_settings
