@@ -103,6 +103,9 @@ describe("API service", () => {
       latency_ms: 12.5,
       request_id: "req-1",
       created_at: "2026-12-20T00:00:00Z",
+      include_gradcam: false,
+      gradcam: null,
+      gradcam_notice: null,
     };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(payload, 201)));
     const file = new File(["png"], "sample.png", { type: "image/png" });

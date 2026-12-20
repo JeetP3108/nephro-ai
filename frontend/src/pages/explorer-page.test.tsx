@@ -43,5 +43,6 @@ describe("Model Explorer", () => {
     expect(await screen.findByTestId("demo-mode-banner")).toHaveTextContent("Demo Mode is active");
     expect(screen.getByText("Load synthetic research sample")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Run prediction" })).toBeDisabled();
+    expect(screen.getByLabelText("Request Grad-CAM heatmap")).not.toBeChecked();
   });
 });

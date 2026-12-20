@@ -6,6 +6,7 @@ import type {
   FeedbackListParams,
   FeedbackResponse,
   HealthResponse,
+  MLflowStatusResponse,
   ModelVersionResponse,
   Page,
   PredictionListItem,
@@ -133,6 +134,7 @@ export async function predictImage(input: {
   file: File;
   modelId?: string;
   threshold: number;
+  includeGradcam?: boolean;
 }): Promise<PredictionResponse> {
   const body = new FormData();
   body.append("file", input.file);
@@ -140,6 +142,7 @@ export async function predictImage(input: {
     body.append("model_id", input.modelId);
   }
   body.append("threshold", String(input.threshold));
+  body.append("include_gradcam", input.includeGradcam ? "true" : "false");
   return request<PredictionResponse>("/api/v1/predict", { method: "POST", body });
 }
 
@@ -185,4 +188,8 @@ export async function createFeedback(payload: FeedbackCreate): Promise<FeedbackR
 
 export async function getSystemStats(): Promise<SystemStatsResponse> {
   return request<SystemStatsResponse>("/api/v1/system/stats");
+}
+
+export async function getMlflowStatus(): Promise<MLflowStatusResponse> {
+  return request<MLflowStatusResponse>("/api/v1/system/mlflow");
 }

@@ -12,11 +12,13 @@ This project does **not** claim clinical validation, HIPAA compliance, FDA appro
 | --- | --- | --- |
 | 0 — Audit docs, architecture, Cursor rules | Complete | Architecture, model card, limitations, rules, task list |
 | 1 — FastAPI backend, schema, tests | Complete | API, Alembic migration, demo adapter, pytest suite |
-| 2 — TensorFlow / VGG16 and Grad-CAM | Planned | Adapter swap behind the existing API contract |
+| 2 — TensorFlow / VGG16 and Grad-CAM | Complete | Shared preprocessing, real adapter, Grad-CAM, held-out evaluation runner |
 | 3 — React / TypeScript enterprise UI | Complete | Vite workbench, typed API client, Vitest suite |
 | 4 — Streamlit playground | Complete | FastAPI client, synthetic samples, session comparison |
 | 5 — Plotly Dash evaluation analytics | Complete | Operational charts, honest evaluation empty states, feedback signals |
-| 6–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
+| 6 — MLflow experiment tracking and registry | Complete | Optional tracking, research lifecycle tags, read-only status |
+| 7 — Evaluation pipeline | Complete | Held-out runner stores real metrics only |
+| 8–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
 
 ## Implemented in Phases 0–1
 
@@ -34,12 +36,12 @@ The legacy README exposed a DagsHub credential. That secret must be revoked and 
 - FastAPI backend with env settings, JSON logs, `X-Request-ID`, CORS, and Pillow upload validation
 - SQLAlchemy 2.0 models and an initial Alembic migration
 - Swappable `ModelAdapter` with a labeled `DemoModelAdapter` (`mode: "demo"`, `research_only: true`)
-- Endpoints: `/health`, `/ready`, `/api/v1/models`, `/api/v1/predict`, `/api/v1/predictions`, `/api/v1/evaluation`, `/api/v1/feedback`, `/api/v1/system/stats`
+- Endpoints: `/health`, `/ready`, `/api/v1/models`, `/api/v1/predict`, `/api/v1/predictions`, `/api/v1/evaluation`, `/api/v1/evaluations`, `/api/v1/feedback`, `/api/v1/system/stats`, `/api/v1/system/mlflow`
 - Prediction persistence stores metadata only (SHA-256, format, dimensions, byte size)
 - Evaluation endpoints return stored runs or an honest empty state
 - Pytest coverage on SQLite; `ruff check` clean
 
-No verified trained artifact is loaded in this release. Demo outputs are deterministic digest-derived values for API exploration. They are not clinical accuracy.
+If `NEPHROAI_MODEL_PATH` is empty, the API serves the labeled demo adapter. Demo outputs are deterministic digest-derived values for API exploration. They are not clinical accuracy.
 
 ### Phase 3
 
@@ -66,11 +68,24 @@ No verified trained artifact is loaded in this release. Demo outputs are determi
 - Honest empty state when no evaluation metrics exist: metrics are never fabricated
 - Researcher feedback agreement/disagreement signals from `GET /api/v1/feedback`
 
-## Planned after Phase 5
+### Phase 2
 
-- Phase 2: TensorFlow/VGG16 adapter and Grad-CAM behind the existing `ModelAdapter` contract
-- Phase 6: MLflow model registry
-- Phase 7: Evaluation pipeline that stores real metrics only
+- Shared `ml/preprocessing.py` resizes to `224×224×3` RGB and scales by `1/255.0` for training, evaluation, and inference
+- `TensorFlowVGG16Adapter` loads a verified `.keras`/`.h5` checkpoint from `NEPHROAI_MODEL_PATH` or an MLflow model URI
+- Missing checkpoints or TensorFlow fall back to `DemoModelAdapter` with a log warning
+- `POST /api/v1/predict` accepts `include_gradcam` (default `false`) and returns in-memory overlays only for a convolutional checkpoint
+- Demo Mode returns `gradcam: null` and never fabricates a heatmap
+- `ml/evaluate.py` computes real held-out metrics and can `POST /api/v1/evaluations`
+
+### Phase 6
+
+- `ml/mlflow_tracking.py` logs parameters, metrics, confusion-matrix artifacts, and model-card metadata
+- Local `file://` stores and remote `MLFLOW_TRACKING_URI` servers are supported with no hardcoded credentials
+- Registered versions use research lifecycle tags `research-candidate` and `archived`
+- `GET /api/v1/system/mlflow` reports read-only tracking status and degrades when MLflow is unconfigured
+
+## Planned after Phase 7
+
 - Phase 8: Prometheus and Grafana
 - Phase 9: Docker and GitHub Actions
 - Phase 10: Optional documentation-grounded RAG assistant
@@ -95,7 +110,25 @@ pytest
 ruff check .
 ```
 
-Use SQLite for local work. Point `DATABASE_URL` at PostgreSQL in production. Leave `MODEL_ARTIFACT_PATH` empty until a verified artifact exists; the API then serves the labeled demo adapter.
+Use SQLite for local work. Point `DATABASE_URL` at PostgreSQL in production. Leave `NEPHROAI_MODEL_PATH` empty until a verified artifact exists; the API then serves the labeled demo adapter.
+
+Install TensorFlow only when serving or evaluating a real checkpoint:
+
+```bash
+cd backend
+pip install -e ".[dev,ml]"
+cd ../ml
+pip install -e ".[dev]"
+```
+
+Run a held-out evaluation after the backend is up:
+
+```bash
+python -m ml.evaluate \
+  --checkpoint /path/to/model.keras \
+  --dataset /path/to/held-out \
+  --submit-url http://localhost:8000
+```
 
 ## Run the frontend
 

@@ -23,6 +23,8 @@ Phased roadmap for a research-only medical AI exploration and evaluation workben
 - Apply the same preprocessing used at training time, including `1/255` rescaling
 - Add Grad-CAM overlays without changing public API contracts
 - Keep `DemoModelAdapter` as the fallback when no verified artifact is loaded
+- Provide a held-out evaluation runner that stores real metrics only
+- Status: implemented in `ml/` and the FastAPI adapter/loader
 
 ## Phase 3 — React / TypeScript enterprise UI
 
@@ -49,12 +51,14 @@ Phased roadmap for a research-only medical AI exploration and evaluation workben
 - Register verified models and load them through `ModelRegistryLoader`
 - Record lineage from training run to served `ModelVersion`
 - Do not treat registry presence as clinical validation
+- Status: implemented in `ml/mlflow_tracking.py` with optional runtime configuration
 
 ## Phase 7 — Evaluation pipeline
 
 - Repeatable evaluation jobs that write `EvaluationRun` rows
 - Store real metrics, sample counts, and confusion matrices
 - Keep training and evaluation preprocessing identical
+- The Phase 2 held-out runner (`ml/evaluate.py` + `POST /api/v1/evaluations`) covers the core persistence path
 
 ## Phase 8 — Prometheus and Grafana
 

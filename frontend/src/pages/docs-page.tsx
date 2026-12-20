@@ -6,14 +6,16 @@ const ENDPOINTS = [
   ["GET", "/ready", "Database and adapter readiness"],
   ["GET", "/api/v1/models", "List registered model versions"],
   ["GET", "/api/v1/models/{id}", "Fetch one model version"],
-  ["POST", "/api/v1/predict", "Run labeled research inference"],
+  ["POST", "/api/v1/predict", "Run labeled research inference; optional Grad-CAM"],
   ["GET", "/api/v1/predictions", "Paginated prediction history"],
   ["GET", "/api/v1/predictions/{id}", "Prediction detail"],
   ["GET", "/api/v1/evaluation", "Stored evaluation runs or an honest empty state"],
   ["GET", "/api/v1/evaluation/confusion-matrix", "Latest stored confusion matrix"],
+  ["POST", "/api/v1/evaluations", "Persist a verified held-out evaluation run"],
   ["GET", "/api/v1/feedback", "Researcher feedback list"],
   ["POST", "/api/v1/feedback", "Submit categorized feedback"],
   ["GET", "/api/v1/system/stats", "Counts and latency from stored rows"],
+  ["GET", "/api/v1/system/mlflow", "Read-only MLflow tracking status"],
 ] as const;
 
 export function DocsPage() {
@@ -97,18 +99,21 @@ export function DocsPage() {
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p>
-            No verified trained artifact is loaded in the current serving path. Predictions come from
-            DemoModelAdapter and must not be reported as accuracy.
+            If no verified trained artifact is loaded, predictions come from DemoModelAdapter and
+            must not be reported as accuracy. Grad-CAM is never fabricated in Demo Mode.
           </p>
           <p>
             The legacy repository reported 54.7% validation accuracy and loss 16.92 after one epoch.
             Those figures are audit findings, not NephroAI evaluation results.
           </p>
           <p>
-            Legacy serving skipped the training-time 1/255 rescale. Evaluation tables in this
-            workbench stay empty until a later phase stores real held-out runs.
+            Legacy serving skipped the training-time 1/255 rescale. NephroAI uses one shared
+            preprocessing path for training, evaluation, and inference.
           </p>
-          <p>Grad-CAM, Streamlit, and Plotly Dash clients are outside this React phase.</p>
+          <p>
+            Evaluation tables stay empty until a verified held-out run is stored. Metrics are never
+            fabricated.
+          </p>
         </CardContent>
       </Card>
     </div>
