@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phase 0 is complete in this commit. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0 and 1 are complete. Later phases stay open until their code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -18,13 +18,13 @@ Checklist for Phases 0–12. Phase 0 is complete in this commit. Later phases st
 
 ## Phase 1 — FastAPI backend, schema, and tests
 
-- [ ] Scaffold `backend/` with FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic
-- [ ] Add settings, JSON logging, `X-Request-ID`, CORS, and upload validators
-- [ ] Add ORM models and initial Alembic migration
-- [ ] Add `ModelAdapter`, `DemoModelAdapter`, and `ModelRegistryLoader`
-- [ ] Implement health, models, predict, predictions, evaluation, feedback, and stats endpoints
-- [ ] Add pytest coverage for success and failure paths
-- [ ] Pass `pytest` and `ruff check`
+- [x] Scaffold `backend/` with FastAPI, Pydantic v2, SQLAlchemy 2.0, Alembic
+- [x] Add settings, JSON logging, `X-Request-ID`, CORS, and upload validators
+- [x] Add ORM models and initial Alembic migration
+- [x] Add `ModelAdapter`, `DemoModelAdapter`, and `ModelRegistryLoader`
+- [x] Implement health, models, predict, predictions, evaluation, feedback, and stats endpoints
+- [x] Add pytest coverage for success and failure paths
+- [x] Pass `pytest` and `ruff check`
 
 ## Phase 2 — TensorFlow / VGG16 and Grad-CAM
 

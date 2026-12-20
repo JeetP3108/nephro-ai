@@ -13,6 +13,7 @@ __pycache__/
 venv/
 env/
 *.egg-info/
+nephroai_backend.egg-info/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
