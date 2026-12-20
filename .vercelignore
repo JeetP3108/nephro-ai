@@ -1,0 +1,9 @@
+dash_app
+streamlit_app
+observability
+**/tests
+**/.venv
+**/node_modules
+frontend/dist
+backend/data
+**/*.db
