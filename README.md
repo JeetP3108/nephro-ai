@@ -1,10 +1,27 @@
 # NephroAI
 
+[![CI](https://github.com/JeetP3108/nephro-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/JeetP3108/nephro-ai/actions/workflows/ci.yml)
+
 Research-only medical AI model exploration and evaluation workbench.
 
 FastAPI owns business logic, inference, validation, and persistence. The React/TypeScript workbench, Streamlit playground, and Plotly Dash analytics dashboard consume this API.
 
 This project does **not** claim clinical validation, HIPAA compliance, FDA approval, or GxP certification. Predictions are for research exploration only.
+
+## Architecture
+
+```text
+React :3000 ─┐
+Streamlit :8501 ─┼─► FastAPI :8000 ─► PostgreSQL
+Dash :8050 ─┘         │
+                      ├─ DemoModelAdapter or verified VGG16 checkpoint
+                      ├─ /metrics ─► Prometheus / Grafana (optional)
+                      └─ MLflow tracking (optional)
+```
+
+Training, evaluation, and inference share `ml/preprocessing.py` (`224×224×3` RGB, `1/255.0`). Uploaded images are validated in memory. Persistence stores metadata only. Evaluation endpoints return stored runs or an honest empty state.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full diagram and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for Compose and cloud packaging.
 
 ## Current status
 
@@ -20,7 +37,9 @@ This project does **not** claim clinical validation, HIPAA compliance, FDA appro
 | 7 — Evaluation pipeline | Complete | Held-out runner stores real metrics only |
 | 8 — Prometheus and Grafana | Complete | `/metrics`, scrape config, pre-provisioned dashboard |
 | 9 — Security and responsible AI | Complete | Headers, rate limits, optional API key, upload/audit hardening |
-| 10–12 | Planned | See `docs/IMPLEMENTATION_PLAN.md` |
+| 11 — CI, Playwright E2E, `/health` route | Complete | GitHub Actions, live E2E suite, SPA System Health route |
+| 12 — Docker Compose and deployment | Complete | Multi-stage images, one-command stack, deployment guide |
+| Optional later work | Planned | Documentation-grounded RAG assistant and portfolio packaging |
 
 ## Implemented in Phases 0–1
 
@@ -102,11 +121,37 @@ If `NEPHROAI_MODEL_PATH` is empty, the API serves the labeled demo adapter. Demo
 - Pillow decompression-bomb limits, magic-byte checks, and audit events for prediction, feedback, evaluation, upload rejection, and auth rejection
 - Threat model and responsible-AI boundaries in `docs/SECURITY.md` and `docs/RESPONSIBLE_AI.md`
 
-## Planned after Phase 9
+### Phase 11
 
-- Phase 10: Docker and GitHub Actions
-- Phase 11: Optional documentation-grounded RAG assistant
-- Phase 12: Portfolio packaging
+- GitHub Actions runs Python lint/tests, frontend checks, Playwright E2E, and Docker image builds
+- Playwright covers overview KPIs, theme persistence, synthetic prediction with honest Demo Mode Grad-CAM notice, feedback, history, empty evaluation, and direct System Health navigation
+- React System Health stays a UI route. FastAPI `GET /health` and `GET /ready` remain intact, with same-origin aliases at `/api/v1/health` and `/api/v1/ready`
+
+### Phase 12
+
+- Multi-stage Dockerfiles for the API, React/Nginx, Streamlit, and Dash clients
+- `docker compose up --build` starts PostgreSQL, FastAPI, React, Streamlit, and Dash
+- Optional `--profile observability` and `--profile mlflow` stacks
+- Deployment notes in `docs/DEPLOYMENT.md`
+
+## Docker Compose quickstart
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- React workbench: http://localhost:3000
+- FastAPI: http://localhost:8000
+- Streamlit: http://localhost:8501
+- Plotly Dash: http://localhost:8050
+
+```bash
+docker compose --profile observability up --build
+docker compose --profile mlflow up --build
+```
+
+`.env.example` lists local-dev defaults. Change `POSTGRES_PASSWORD` and other secrets before any shared deployment.
 
 ## Run the backend
 
@@ -159,7 +204,13 @@ npm install
 npm run dev
 ```
 
-The Vite dev server proxies `/api`, `/health`, and `/ready` to `http://localhost:8000`. Set `VITE_API_BASE_URL` when the UI is served from a different origin.
+The Vite dev server proxies `/api` to `http://localhost:8000`. Direct navigation to `/health` serves the React System Health page. Set `VITE_API_BASE_URL` when the UI is served from a different origin.
+
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
 
 ```bash
 cd frontend
@@ -220,6 +271,7 @@ ruff check .
 - [Security](docs/SECURITY.md)
 - [Responsible AI](docs/RESPONSIBLE_AI.md)
 - [Observability](observability/README.md)
+- [Deployment](docs/DEPLOYMENT.md)
 - [Task checklist](TASKS.md)
 
 ## License

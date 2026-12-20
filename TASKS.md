@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phases 0–9 are complete. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0–9, 11, and 12 are complete. Optional later work stays open until its code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -81,14 +81,22 @@ Checklist for Phases 0–12. Phases 0–9 are complete. Later phases stay open u
 - [x] Harden upload, decompression-bomb, magic-byte, and audit-event coverage
 - [x] Document the threat model, zero-retention guarantees, and research-only boundaries
 
-## Phase 10 — Docker and GitHub Actions
+## Phase 11 — GitHub Actions CI/CD, Playwright E2E, and `/health` route fix
 
-- [ ] Containerize services and add CI for lint and tests
+- [x] Keep React System Health as a UI route in Vite and Nginx while FastAPI `/health` and `/ready` stay intact
+- [x] Add same-origin `/api/v1/health` and `/api/v1/ready` aliases for the React client
+- [x] Add Playwright E2E coverage for overview, theme persistence, explorer prediction/Grad-CAM/feedback, history, empty evaluation, and System Health
+- [x] Add GitHub Actions jobs for Python, frontend, E2E, and Docker Compose builds
 
-## Phase 11 — Optional documentation-grounded RAG assistant
+## Phase 12 — Dockerfiles, Compose, and deployment guide
 
-- [ ] Answer from project docs only; refuse invented metrics
+- [x] Add multi-stage Dockerfiles and `.dockerignore` files with non-root users and healthchecks
+- [x] Add root `docker-compose.yml` for PostgreSQL, FastAPI, React, Streamlit, and Dash
+- [x] Add optional `observability` and `mlflow` Compose profiles
+- [x] Drive configuration from `.env` / `.env.example` with labeled local-dev defaults
+- [x] Write `docs/DEPLOYMENT.md` and update the README quickstart
 
-## Phase 12 — Portfolio packaging
+## Optional later work
 
-- [ ] Demo script and review notes that separate implemented vs planned work
+- [ ] Documentation-grounded RAG assistant that answers from project docs only
+- [ ] Portfolio demo script and review notes that separate implemented vs planned work

@@ -2,7 +2,7 @@
 
 NephroAI is a research-only medical AI model exploration and evaluation workbench. FastAPI owns business logic, inference, validation, and persistence. Later clients consume that API.
 
-This document describes the target system. Phases 0–9 implement the audit docs, Cursor rules, FastAPI backend, TensorFlow/VGG16 adapter with Grad-CAM, React/TypeScript workbench, Streamlit playground, Plotly Dash analytics, held-out evaluation runner, MLflow tracking, Prometheus/Grafana observability, and security / responsible-AI hardening. Docker and GitHub Actions are planned.
+This document describes the target system. Phases 0–9 implement the audit docs, Cursor rules, FastAPI backend, TensorFlow/VGG16 adapter with Grad-CAM, React/TypeScript workbench, Streamlit playground, Plotly Dash analytics, held-out evaluation runner, MLflow tracking, Prometheus/Grafana observability, and security / responsible-AI hardening. Phases 11–12 add GitHub Actions, Playwright E2E coverage, and Docker Compose packaging.
 
 ## Design principles
 
@@ -51,8 +51,8 @@ flowchart TB
   subgraph ops [Operations]
     Prom["Prometheus"]
     Graf["Grafana"]
-    Docker["Docker (planned)"]
-    GHA["GitHub Actions (planned)"]
+    Docker["Docker Compose"]
+    GHA["GitHub Actions"]
   end
 
   React --> Gateway
@@ -138,8 +138,8 @@ Streamlit (`streamlit_app/`) and Plotly Dash (`dash_app/`) call FastAPI over HTT
 | MLflow | Experiment tracking and model registry | Implemented (Phase 6); optional at runtime |
 | Prometheus / Grafana | Metrics and dashboards | Implemented (Phase 8) |
 | Security / responsible AI | Headers, rate limits, optional API key, upload hardening, audit docs | Implemented (Phase 9) |
-| Docker | Reproducible runtime | Planned |
-| GitHub Actions | Lint, test, and delivery | Planned |
+| Docker | Reproducible runtime | Implemented (Phase 12) |
+| GitHub Actions | Lint, test, E2E, and image builds | Implemented (Phase 11) |
 
 ## Data model
 
@@ -161,5 +161,5 @@ All primary keys are UUIDs. Timestamps are UTC.
 
 ## Out of scope for the current release
 
-- Docker Compose and GitHub Actions pipelines
 - Any claim of clinical validation, HIPAA compliance, FDA approval, or GxP certification
+- Optional documentation-grounded RAG assistant and portfolio packaging
