@@ -17,6 +17,7 @@ def test_demo_adapter_is_deterministic_and_labeled() -> None:
     assert abs(sum(first.probabilities.values()) - 1.0) < 1e-6
     assert "not clinical accuracy" in first.disclaimer
     assert adapter.is_ready() is True
+    assert first.gradcam is None
 
 
 def test_demo_adapter_changes_with_image_digest() -> None:

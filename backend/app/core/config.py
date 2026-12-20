@@ -32,6 +32,16 @@ class Settings(BaseSettings):
     default_prediction_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
     feedback_text_max_length: int = Field(default=2000, ge=1)
     model_artifact_path: str = ""
+    nephroai_model_path: str = ""
+    nephroai_model_sha256: str = ""
+    nephroai_mlflow_model_uri: str = ""
+    mlflow_tracking_uri: str = ""
+    mlflow_experiment_name: str = "nephroai-research"
+    mlflow_registered_model_name: str = "nephroai-vgg16"
+
+    @property
+    def resolved_model_path(self) -> str:
+        return self.nephroai_model_path.strip() or self.model_artifact_path.strip()
 
     @field_validator("database_url")
     @classmethod

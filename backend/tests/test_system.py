@@ -6,6 +6,16 @@ from fastapi.testclient import TestClient
 from tests.conftest import make_image_bytes
 
 
+def test_mlflow_status_degrades_when_unconfigured(client: TestClient) -> None:
+    response = client.get("/api/v1/system/mlflow")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["configured"] is False
+    assert payload["reachable"] is False
+    assert "not configured" in payload["message"]
+    assert payload["tracking_uri"] is None
+
+
 def test_system_stats_empty_latency(client: TestClient) -> None:
     response = client.get("/api/v1/system/stats")
     assert response.status_code == 200

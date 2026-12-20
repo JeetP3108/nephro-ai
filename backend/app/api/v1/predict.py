@@ -15,7 +15,7 @@ from app.core.security import UploadValidationError, validate_image_bytes
 from app.db.models import AuditEvent, ModelVersion, Prediction
 from app.db.session import get_db
 from app.ml.model_loader import ModelRegistryLoader
-from app.schemas.predictions import PredictionResponse
+from app.schemas.predictions import GradCAMResponse, PredictionResponse
 
 router = APIRouter(tags=["predict"])
 logger = get_logger(__name__)
@@ -33,6 +33,7 @@ async def predict(
     file: UploadFile = File(...),
     model_id: UUID | None = Form(default=None),
     threshold: float | None = Form(default=None),
+    include_gradcam: bool = Form(default=False),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> PredictionResponse:
@@ -59,7 +60,7 @@ async def predict(
     model_row = _resolve_model(db, model_id)
     loader: ModelRegistryLoader = request.app.state.model_loader
     adapter = loader.adapter
-    adapter_result = adapter.predict(payload)
+    adapter_result = adapter.predict(payload, include_gradcam=include_gradcam)
     latency_ms = round((time.perf_counter() - started) * 1000, 3)
     review_status = _review_status(adapter_result.confidence, resolved_threshold)
 
@@ -95,6 +96,8 @@ async def predict(
                 "image_format": validated.image_format,
                 "review_status": review_status,
                 "mode": adapter_result.mode,
+                "include_gradcam": include_gradcam,
+                "gradcam_returned": adapter_result.gradcam is not None,
             },
         )
     )
@@ -107,7 +110,13 @@ async def predict(
             "prediction_id": str(prediction.id),
             "image_sha256": validated.sha256,
             "mode": adapter_result.mode,
+            "include_gradcam": include_gradcam,
         },
+    )
+    gradcam = (
+        GradCAMResponse.model_validate(adapter_result.gradcam.as_dict())
+        if adapter_result.gradcam is not None
+        else None
     )
     return PredictionResponse(
         id=prediction.id,
@@ -128,6 +137,9 @@ async def predict(
         latency_ms=prediction.latency_ms,
         request_id=prediction.request_id,
         created_at=prediction.created_at,
+        include_gradcam=include_gradcam,
+        gradcam=gradcam,
+        gradcam_notice=adapter_result.gradcam_notice,
     )
 
 

@@ -4,9 +4,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.db.models import EvaluationRun, ModelVersion, Prediction, ResearcherFeedback
 from app.db.session import get_db
-from app.schemas.system import LatencyStats, SystemStatsResponse
+from app.ml.repo_path import ensure_repo_root_on_path
+from app.schemas.system import LatencyStats, MLflowStatusResponse, SystemStatsResponse
+
+ensure_repo_root_on_path()
 
 router = APIRouter(prefix="/system", tags=["system"])
 
@@ -63,3 +67,23 @@ def system_stats(db: Session = Depends(get_db)) -> SystemStatsResponse:
         latency_ms=latency_stats,
         message=message,
     )
+
+
+@router.get("/mlflow", response_model=MLflowStatusResponse)
+def mlflow_status(settings: Settings = Depends(get_settings)) -> MLflowStatusResponse:
+    """Read-only MLflow tracking metadata. Degrades when MLflow is unconfigured."""
+
+    import os
+
+    from ml.mlflow_tracking import get_mlflow_status
+
+    if settings.mlflow_tracking_uri and not os.environ.get("MLFLOW_TRACKING_URI"):
+        os.environ["MLFLOW_TRACKING_URI"] = settings.mlflow_tracking_uri
+    if settings.mlflow_experiment_name:
+        os.environ.setdefault("MLFLOW_EXPERIMENT_NAME", settings.mlflow_experiment_name)
+    if settings.mlflow_registered_model_name:
+        os.environ.setdefault(
+            "MLFLOW_REGISTERED_MODEL_NAME", settings.mlflow_registered_model_name
+        )
+    status = get_mlflow_status()
+    return MLflowStatusResponse.model_validate(status.as_dict())

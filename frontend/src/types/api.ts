@@ -53,6 +53,15 @@ export interface ModelVersionResponse {
   updated_at: string;
 }
 
+export interface GradCAMResponse {
+  overlay_png_base64: string;
+  heatmap_png_base64: string;
+  target_layer: string;
+  target_class: string;
+  target_class_index: number;
+  colormap: string;
+}
+
 export interface PredictionResponse {
   id: string;
   model_id: string;
@@ -72,6 +81,9 @@ export interface PredictionResponse {
   latency_ms: number;
   request_id: string;
   created_at: string;
+  include_gradcam?: boolean;
+  gradcam?: GradCAMResponse | null;
+  gradcam_notice?: string | null;
 }
 
 export interface PredictionListItem {
@@ -92,6 +104,7 @@ export interface PredictionListItem {
 export interface PredictFormFields {
   model_id?: string | null;
   threshold?: number;
+  include_gradcam?: boolean;
 }
 
 export interface EvaluationRunResponse {
@@ -104,6 +117,8 @@ export interface EvaluationRunResponse {
   labels: string[] | null;
   sample_count: number | null;
   notes: string | null;
+  dataset_sha256?: string | null;
+  provenance?: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -152,6 +167,15 @@ export interface SystemStatsResponse {
   model_count: number;
   review_status_counts: Record<string, number>;
   latency_ms: LatencyStats | null;
+  message: string;
+}
+
+export interface MLflowStatusResponse {
+  configured: boolean;
+  tracking_uri: string | null;
+  reachable: boolean;
+  experiment_name: string | null;
+  registered_model_name: string | null;
   message: string;
 }
 

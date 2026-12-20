@@ -123,6 +123,8 @@ class EvaluationRunResponse(BaseModel):
     labels: list[str] | None
     sample_count: int | None
     notes: str | None
+    dataset_sha256: str | None = None
+    provenance: dict[str, Any] | None = None
     created_at: datetime
 
 

@@ -1,6 +1,6 @@
 # NephroAI Tasks
 
-Checklist for Phases 0–12. Phases 0, 1, 3, 4, and 5 are complete. Later phases stay open until their code lands.
+Checklist for Phases 0–12. Phases 0–6 are complete. Later phases stay open until their code lands.
 
 ## Phase 0 — Audit docs, architecture, and Cursor rules
 
@@ -28,9 +28,11 @@ Checklist for Phases 0–12. Phases 0, 1, 3, 4, and 5 are complete. Later phases
 
 ## Phase 2 — TensorFlow / VGG16 and Grad-CAM
 
-- [ ] Load a verified VGG16 artifact behind `ModelAdapter`
-- [ ] Match training preprocessing, including `1/255` rescaling
-- [ ] Add Grad-CAM without changing API contracts
+- [x] Load a verified VGG16 artifact behind `ModelAdapter`
+- [x] Match training preprocessing, including `1/255` rescaling
+- [x] Add Grad-CAM without changing API contracts
+- [x] Keep `DemoModelAdapter` as the fallback and never fabricate Grad-CAM in Demo Mode
+- [x] Add a held-out evaluation runner and `POST /api/v1/evaluations`
 
 ## Phase 3 — React / TypeScript enterprise UI
 
@@ -57,11 +59,13 @@ Checklist for Phases 0–12. Phases 0, 1, 3, 4, and 5 are complete. Later phases
 
 ## Phase 6 — MLflow registry
 
-- [ ] Register and load verified models through the registry
+- [x] Register and load verified models through the registry
+- [x] Log evaluation parameters, metrics, confusion-matrix artifacts, and model-card metadata
+- [x] Expose read-only MLflow status that degrades when tracking is unconfigured
 
 ## Phase 7 — Evaluation pipeline
 
-- [ ] Persist real evaluation runs, metrics, and confusion matrices
+- [x] Persist real evaluation runs, metrics, and confusion matrices
 
 ## Phase 8 — Prometheus and Grafana
 

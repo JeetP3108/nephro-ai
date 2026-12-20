@@ -35,6 +35,7 @@ export function ExplorerPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [modelId, setModelId] = useState("");
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
+  const [includeGradcam, setIncludeGradcam] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [syntheticNote, setSyntheticNote] = useState<string | null>(null);
   const [result, setResult] = useState<PredictionResponse | null>(null);
@@ -92,7 +93,12 @@ export function ExplorerPage() {
       if (!file) {
         throw new Error("Select an image before running inference.");
       }
-      return predictImage({ file, modelId: selectedModelId || undefined, threshold });
+      return predictImage({
+        file,
+        modelId: selectedModelId || undefined,
+        threshold,
+        includeGradcam,
+      });
     },
     onSuccess: (payload) => {
       setResult(payload);
@@ -258,6 +264,23 @@ export function ExplorerPage() {
               </p>
             </div>
 
+            <div className="space-y-1">
+              <label className="flex items-center gap-2 text-sm" htmlFor="include-gradcam">
+                <input
+                  checked={includeGradcam}
+                  className="accent-[#426C94]"
+                  id="include-gradcam"
+                  onChange={(event) => setIncludeGradcam(event.target.checked)}
+                  type="checkbox"
+                />
+                Request Grad-CAM heatmap
+              </label>
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Overlays are computed in memory by FastAPI when a convolutional checkpoint is loaded.
+                Demo Mode never fabricates a heatmap.
+              </p>
+            </div>
+
             {localError ? <ErrorState message={localError} /> : null}
             {predictMutation.isError ? (
               <ErrorState
@@ -323,6 +346,40 @@ export function ExplorerPage() {
                   </div>
                 </dl>
                 <ProbabilityChart probabilities={result.probabilities} />
+                {result.include_gradcam ? (
+                  <div className="space-y-2" data-testid="gradcam-panel">
+                    <p className="text-sm font-medium">Grad-CAM</p>
+                    {result.gradcam ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <figure className="space-y-1">
+                          <img
+                            alt="Grad-CAM overlay returned by the loaded convolutional model"
+                            className="max-h-56 rounded-md border border-[var(--border)] object-contain"
+                            src={`data:image/png;base64,${result.gradcam.overlay_png_base64}`}
+                          />
+                          <figcaption className="text-xs text-[var(--muted-foreground)]">
+                            Overlay · {result.gradcam.target_layer} · {result.gradcam.target_class}
+                          </figcaption>
+                        </figure>
+                        <figure className="space-y-1">
+                          <img
+                            alt="Grad-CAM heatmap returned by the loaded convolutional model"
+                            className="max-h-56 rounded-md border border-[var(--border)] object-contain"
+                            src={`data:image/png;base64,${result.gradcam.heatmap_png_base64}`}
+                          />
+                          <figcaption className="text-xs text-[var(--muted-foreground)]">
+                            Heatmap
+                          </figcaption>
+                        </figure>
+                      </div>
+                    ) : (
+                      <Alert tone="warning" data-testid="gradcam-notice">
+                        {result.gradcam_notice ??
+                          "Grad-CAM requires a loaded convolutional checkpoint and is never fabricated in Demo Mode."}
+                      </Alert>
+                    )}
+                  </div>
+                ) : null}
                 <Alert>{result.disclaimer}</Alert>
                 <ResearchDisclaimer />
                 <Button onClick={() => setFeedbackOpen(true)} variant="secondary">

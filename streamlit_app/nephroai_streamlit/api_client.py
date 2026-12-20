@@ -71,9 +71,13 @@ class NephroAIClient:
         content_type: str,
         model_id: str | None = None,
         threshold: float = 0.5,
+        include_gradcam: bool = False,
     ) -> PredictionResponse:
         files = {"file": (filename, image_bytes, content_type)}
-        data: dict[str, str] = {"threshold": str(threshold)}
+        data: dict[str, str] = {
+            "threshold": str(threshold),
+            "include_gradcam": "true" if include_gradcam else "false",
+        }
         if model_id:
             data["model_id"] = model_id
         payload = self._request("POST", "/api/v1/predict", files=files, data=data)

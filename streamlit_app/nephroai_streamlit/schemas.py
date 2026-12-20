@@ -81,6 +81,17 @@ class ModelVersionResponse(BaseModel):
     updated_at: datetime
 
 
+class GradCAMResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    overlay_png_base64: str
+    heatmap_png_base64: str
+    target_layer: str
+    target_class: str
+    target_class_index: int
+    colormap: str = "jet"
+
+
 class PredictionResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -102,6 +113,9 @@ class PredictionResponse(BaseModel):
     latency_ms: float
     request_id: str
     created_at: datetime
+    include_gradcam: bool = False
+    gradcam: GradCAMResponse | None = None
+    gradcam_notice: str | None = None
 
 
 class PredictionListItem(BaseModel):
@@ -133,6 +147,8 @@ class EvaluationRunResponse(BaseModel):
     labels: list[str] | None
     sample_count: int | None
     notes: str | None
+    dataset_sha256: str | None = None
+    provenance: dict[str, Any] | None = None
     created_at: datetime
 
 

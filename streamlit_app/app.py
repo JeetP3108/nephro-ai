@@ -6,6 +6,8 @@ opens the database, or writes uploaded images to disk.
 
 from __future__ import annotations
 
+import base64
+
 import plotly.graph_objects as go
 import streamlit as st
 from nephroai_streamlit.api_client import NephroAIClient
@@ -112,6 +114,10 @@ def _inject_css() -> None:
     )
 
 
+def _decode_png(payload: str) -> bytes:
+    return base64.b64decode(payload)
+
+
 def _client() -> NephroAIClient:
     return NephroAIClient(get_api_base_url())
 
@@ -206,6 +212,7 @@ def _run_prediction(models: list[ModelVersionResponse]) -> None:
         return
     model_id = st.session_state.get("model_id")
     threshold = float(st.session_state.get("threshold", 0.5))
+    include_gradcam = bool(st.session_state.get("include_gradcam", False))
     try:
         with _client() as client:
             result = client.predict(
@@ -214,6 +221,7 @@ def _run_prediction(models: list[ModelVersionResponse]) -> None:
                 content_type=st.session_state.get("image_type") or "image/png",
                 model_id=model_id,
                 threshold=threshold,
+                include_gradcam=include_gradcam,
             )
     except ApiError as exc:
         st.session_state["predict_error"] = exc.message
@@ -301,6 +309,15 @@ def main() -> None:
             help="Predictions below this threshold are flagged for research review.",
         )
         st.session_state["threshold"] = threshold
+        include_gradcam = st.checkbox(
+            "Request Grad-CAM heatmap",
+            value=bool(st.session_state.get("include_gradcam", False)),
+            help=(
+                "FastAPI computes overlays in memory when a convolutional checkpoint is loaded. "
+                "Demo Mode never fabricates a heatmap."
+            ),
+        )
+        st.session_state["include_gradcam"] = include_gradcam
 
         if st.session_state.get("image_bytes"):
             st.image(
@@ -346,6 +363,31 @@ def main() -> None:
             st.write(f"**Threshold:** {result.threshold:.2f}")
             st.write(f"**Mode:** `{result.mode}` · research_only=`{result.research_only}`")
             st.plotly_chart(_probability_figure(result.probabilities), use_container_width=True)
+            if result.include_gradcam:
+                st.markdown("**Grad-CAM**")
+                if result.gradcam is not None:
+                    overlay_col, heatmap_col = st.columns(2)
+                    overlay_col.image(
+                        _decode_png(result.gradcam.overlay_png_base64),
+                        caption=(
+                            f"Overlay · {result.gradcam.target_layer} · "
+                            f"{result.gradcam.target_class}"
+                        ),
+                        use_container_width=True,
+                    )
+                    heatmap_col.image(
+                        _decode_png(result.gradcam.heatmap_png_base64),
+                        caption="Heatmap",
+                        use_container_width=True,
+                    )
+                else:
+                    st.warning(
+                        result.gradcam_notice
+                        or (
+                            "Grad-CAM requires a loaded convolutional checkpoint and is never "
+                            "fabricated in Demo Mode."
+                        )
+                    )
             st.caption(result.disclaimer)
             st.caption(f"Prediction ID `{result.id}` · SHA-256 `{result.image_sha256}`")
 

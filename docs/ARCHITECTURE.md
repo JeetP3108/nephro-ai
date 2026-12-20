@@ -2,23 +2,26 @@
 
 NephroAI is a research-only medical AI model exploration and evaluation workbench. FastAPI owns business logic, inference, validation, and persistence. Later clients consume that API.
 
-This document describes the target system. Phases 0, 1, 3, 4, and 5 implement the audit docs, Cursor rules, FastAPI backend, React/TypeScript workbench, Streamlit playground, and Plotly Dash analytics. MLflow, Prometheus/Grafana, Docker, and GitHub Actions are planned.
+This document describes the target system. Phases 0–6 implement the audit docs, Cursor rules, FastAPI backend, TensorFlow/VGG16 adapter with Grad-CAM, React/TypeScript workbench, Streamlit playground, Plotly Dash analytics, held-out evaluation runner, and MLflow tracking. Prometheus/Grafana, Docker, and GitHub Actions are planned.
 
 ## Design principles
 
 - FastAPI is the single source of truth.
 - React, Streamlit, and Plotly Dash never run models or write the database directly.
-- A swappable `ModelAdapter` keeps API contracts stable when TensorFlow/VGG16 + Grad-CAM lands in Phase 2.
+- A swappable `ModelAdapter` keeps API contracts stable across `DemoModelAdapter` and `TensorFlowVGG16Adapter`.
 - If no verified trained artifact is loaded, the API serves an explicitly labeled `DemoModelAdapter` (`mode: "demo"`, `research_only: true`).
-- Uploaded images are validated in memory. Persistence stores metadata only (SHA-256, format, dimensions, byte size). Raw bytes are not retained by default.
+- Training, evaluation, and inference share `ml/preprocessing.py`: `224×224×3` RGB and `1/255.0` rescale.
+- Uploaded images are validated in memory. Persistence stores metadata only (SHA-256, format, dimensions, byte size). Raw bytes and Grad-CAM overlays are not retained.
 - Evaluation endpoints return stored runs or an honest empty state. Metrics are never fabricated.
+- Grad-CAM overlays are computed in memory for a loaded convolutional checkpoint. Demo Mode returns `gradcam: null`.
+- MLflow tracking is optional and configured through the environment. Registry presence is not clinical validation.
 - The product is research-only. It is not a diagnostic device and makes no HIPAA, FDA, or GxP claims.
 
 ## System diagram
 
 ```mermaid
 flowchart TB
-  subgraph clients [Later-phase clients]
+  subgraph clients [Clients]
     React["React / TypeScript enterprise UI<br/>#18354A / #426C94"]
     Streamlit["Streamlit playground"]
     Dash["Plotly Dash evaluation analytics"]
@@ -29,14 +32,20 @@ flowchart TB
     Gateway["HTTP API v1<br/>validation, CORS, X-Request-ID"]
     Adapter["ModelAdapter interface"]
     Demo["DemoModelAdapter<br/>mode=demo, research_only=true"]
-    TF["Phase 2: TensorFlow VGG16 + Grad-CAM"]
+    TF["TensorFlowVGG16Adapter<br/>mode=model, Grad-CAM on request"]
     Loader["ModelRegistryLoader<br/>cache once per worker"]
+  end
+
+  subgraph mlpkg [Shared ML package]
+    Prep["ml/preprocessing.py<br/>224×224 RGB, 1/255"]
+    GradCAM["ml/gradcam.py"]
+    Eval["ml/evaluate.py"]
   end
 
   subgraph data [Persistence and MLOps]
     PG[(PostgreSQL)]
     Alembic["Alembic migrations"]
-    MLflow["MLflow model registry"]
+    MLflow["MLflow tracking and registry"]
   end
 
   subgraph ops [Planned operations]
@@ -54,9 +63,14 @@ flowchart TB
   Loader --> Adapter
   Adapter --> Demo
   Adapter --> TF
+  TF --> Prep
+  TF --> GradCAM
+  Eval --> Prep
+  Eval --> Gateway
   Gateway --> PG
   Alembic --> PG
   TF --> MLflow
+  Eval --> MLflow
   Gateway --> Prom
   Prom --> Graf
   Docker --> Gateway
@@ -65,17 +79,26 @@ flowchart TB
 
 ## Runtime components
 
-### FastAPI backend (Phase 1)
+### FastAPI backend
 
 | Area | Responsibility |
 | --- | --- |
 | `app/core` | Environment settings, JSON logging, request correlation IDs, CORS, upload validators |
 | `app/db` | SQLAlchemy 2.0 models and session management |
-| `app/ml` | `ModelAdapter`, `DemoModelAdapter`, `ModelRegistryLoader` |
-| `app/api/v1` | Health, models, predict, predictions, evaluation, feedback, system stats |
+| `app/ml` | `ModelAdapter`, `DemoModelAdapter`, `TensorFlowVGG16Adapter`, `ModelRegistryLoader` |
+| `app/api/v1` | Health, models, predict, predictions, evaluation, feedback, system stats, MLflow status |
 | `migrations/` | Alembic schema history |
 
 Production persistence is PostgreSQL. Pytest uses SQLite so the suite needs no external services.
+
+### Shared ML package (`ml/`)
+
+| Module | Responsibility |
+| --- | --- |
+| `preprocessing.py` | Single resize/RGB/`1/255.0` path for training, evaluation, and inference |
+| `gradcam.py` | In-memory Grad-CAM heatmaps and PNG/base64 overlays |
+| `evaluate.py` | Held-out `Normal/` + `Tumor/` evaluation, metrics, optional MLflow log and FastAPI submit |
+| `mlflow_tracking.py` | Local `file://` or remote tracking, artifact logging, research lifecycle tags |
 
 ### Model serving
 
@@ -83,17 +106,19 @@ Production persistence is PostgreSQL. Pytest uses SQLite so the suite needs no e
 request image bytes
   -> Pillow validation (format, integrity, size, dimensions)
   -> SHA-256 digest
-  -> ModelAdapter.predict(...)
+  -> shared 224×224 RGB + 1/255.0 preprocessing
+  -> ModelAdapter.predict(..., include_gradcam=...)
   -> persist metadata only
   -> return labeled research-only result
 ```
 
 `ModelRegistryLoader` selects the adapter at process start:
 
-1. If `MODEL_ARTIFACT_PATH` points at a verified trained artifact, Phase 2 will load TensorFlow/VGG16.
-2. Otherwise the process loads `DemoModelAdapter`. Demo scores are deterministic functions of the image digest. They are not clinical accuracy.
+1. If `NEPHROAI_MODEL_PATH` (or legacy `MODEL_ARTIFACT_PATH`) points at a verified `.keras`/`.h5` checkpoint, or `NEPHROAI_MLFLOW_MODEL_URI` is set, and TensorFlow can load it, the process serves `TensorFlowVGG16Adapter` (`mode: "model"`).
+2. Otherwise the process loads `DemoModelAdapter` and logs a warning. Demo scores are deterministic functions of the image digest. They are not clinical accuracy.
+3. `POST /api/v1/predict` accepts `include_gradcam` (default `false`). Demo Mode returns `gradcam: null` and a notice that Grad-CAM is never fabricated.
 
-### Planned clients
+### Clients
 
 | Client | Role | Status |
 | --- | --- | --- |
@@ -102,23 +127,23 @@ request image bytes
 | Plotly Dash | Evaluation analytics | Implemented (Phase 5) |
 | RAG assistant | Documentation-grounded helper over project docs | Optional (Phase 10) |
 
-Streamlit (`streamlit_app/`) and Plotly Dash (`dash_app/`) call FastAPI over HTTP using `NEPHROAI_API_BASE_URL`. They do not import backend models, open the database, or load weights.
+Streamlit (`streamlit_app/`) and Plotly Dash (`dash_app/`) call FastAPI over HTTP using `NEPHROAI_API_BASE_URL`. They do not import backend models, open the database, or load weights. React and Streamlit can request Grad-CAM and render the overlay or the honest Demo Mode notice returned by the API.
 
-### Planned platform services
+### Platform services
 
 | Service | Role | Status |
 | --- | --- | --- |
 | PostgreSQL | Production database | Schema ready; local default is SQLite |
-| MLflow | Experiment tracking and model registry | Planned (Phase 6) |
+| MLflow | Experiment tracking and model registry | Implemented (Phase 6); optional at runtime |
 | Prometheus / Grafana | Metrics and dashboards | Planned (Phase 8) |
 | Docker | Reproducible runtime | Planned (Phase 9) |
 | GitHub Actions | Lint, test, and delivery | Planned (Phase 9) |
 
-## Data model (Phase 1)
+## Data model
 
 - `ModelVersion` — registered adapter identity and research-only metadata
-- `Prediction` — inference metadata, threshold, review status, latency; no raw image
-- `EvaluationRun` — stored evaluation results when a real run exists
+- `Prediction` — inference metadata, threshold, review status, latency; no raw image or Grad-CAM overlay
+- `EvaluationRun` — stored evaluation results, confusion matrix, dataset SHA-256, and provenance when a real run exists
 - `ResearcherFeedback` — categorized notes linked to a prediction
 - `AuditEvent` — request-scoped operational events without image bytes or PII
 
@@ -128,16 +153,12 @@ All primary keys are UUIDs. Timestamps are UTC.
 
 1. Client sends `X-Request-ID` or the API generates one.
 2. CORS and upload validators run before inference.
-3. The cached adapter produces a labeled result.
+3. The cached adapter produces a labeled result. Optional Grad-CAM stays in the response only.
 4. Prediction metadata and an audit event are stored.
 5. The response repeats `X-Request-ID` and research-only flags.
 
-## Out of scope for Phases 0–1
+## Out of scope for the current release
 
-- Loading the legacy `model.h5` artifact
-- Grad-CAM overlays
-- React, Streamlit, or Dash applications
-- MLflow registry wiring
 - Prometheus/Grafana
 - Docker Compose and GitHub Actions pipelines
 - Any claim of clinical validation

@@ -48,14 +48,17 @@ The legacy README included DagsHub MLflow tracking username and password values 
 - There is no external test set, calibration analysis, or subgroup evaluation in the repository.
 - ImageNet-pretrained VGG16 features are a generic vision baseline, not a kidney-specific clinical model.
 
-## NephroAI Phases 0–1 limitations
+## NephroAI limitations
 
-- No verified trained model artifact is loaded. Predictions come from `DemoModelAdapter`.
+- If no verified checkpoint is configured, predictions come from `DemoModelAdapter`.
 - Demo outputs are deterministic hashes, labeled `mode: "demo"` and `research_only: true`. They must not be reported as accuracy.
-- Evaluation tables start empty. `/api/v1/evaluation` returns an honest empty state until a later phase stores real runs.
-- Grad-CAM is not implemented.
-- The React/TypeScript workbench, Streamlit playground, and Plotly Dash dashboard are implemented as FastAPI clients.
-- SQLite is the local and pytest default. PostgreSQL is the production target and is not required to run Phase 1 tests.
+- A loaded TensorFlow checkpoint is a research artifact. Serving `mode: "model"` is not clinical validation.
+- Evaluation tables start empty. `/api/v1/evaluation` returns an honest empty state until a verified held-out run is stored through `POST /api/v1/evaluations`.
+- Grad-CAM is available only when a convolutional checkpoint is loaded and the client sets `include_gradcam=true`. Demo Mode returns `gradcam: null` and never fabricates a heatmap.
+- Grad-CAM overlays are returned for the current request only. They are not written to disk or the database.
+- MLflow tracking is optional. An unconfigured or unreachable tracking URI degrades to a read-only status payload. Registry presence is not clinical validation.
+- The React/TypeScript workbench, Streamlit playground, and Plotly Dash dashboard are FastAPI clients.
+- SQLite is the local and pytest default. PostgreSQL is the production target and is not required to run tests.
 - The API does not authenticate users. It is a local research workbench, not a hosted clinical service.
 - No HIPAA compliance, FDA approval, GxP certification, or clinical validation is claimed or implied.
 

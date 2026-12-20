@@ -4,7 +4,7 @@ import { ResearchDisclaimer } from "@/components/research-disclaimer";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getHealth, getReady, getSystemStats } from "@/lib/api";
+import { getHealth, getMlflowStatus, getReady, getSystemStats } from "@/lib/api";
 import { formatCount, formatLatency } from "@/lib/format";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -12,23 +12,30 @@ export function HealthPage() {
   const healthQuery = useQuery({ queryKey: queryKeys.health, queryFn: getHealth, refetchInterval: 15_000 });
   const readyQuery = useQuery({ queryKey: queryKeys.ready, queryFn: getReady, refetchInterval: 15_000 });
   const statsQuery = useQuery({ queryKey: queryKeys.stats, queryFn: getSystemStats, refetchInterval: 15_000 });
+  const mlflowQuery = useQuery({
+    queryKey: queryKeys.mlflow,
+    queryFn: getMlflowStatus,
+    refetchInterval: 15_000,
+  });
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">System Health</h1>
         <p className="text-sm text-[var(--muted-foreground)]">
-          Live status from GET /health, GET /ready, and GET /api/v1/system/stats.
+          Live status from GET /health, GET /ready, GET /api/v1/system/stats, and GET
+          /api/v1/system/mlflow.
         </p>
       </div>
       <ResearchDisclaimer />
 
-      {healthQuery.isLoading || readyQuery.isLoading || statsQuery.isLoading ? (
+      {healthQuery.isLoading || readyQuery.isLoading || statsQuery.isLoading || mlflowQuery.isLoading ? (
         <LoadingState label="Checking system status…" />
       ) : null}
       {healthQuery.isError ? <ErrorState message={healthQuery.error.message} /> : null}
       {readyQuery.isError ? <ErrorState message={readyQuery.error.message} /> : null}
       {statsQuery.isError ? <ErrorState message={statsQuery.error.message} /> : null}
+      {mlflowQuery.isError ? <ErrorState message={mlflowQuery.error.message} /> : null}
 
       <div className="grid gap-3 md:grid-cols-3">
         <Card>
@@ -67,6 +74,19 @@ export function HealthPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>MLflow tracking</CardTitle>
+          <CardDescription>Read-only status. Registry presence is not clinical validation.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm">
+          <p>Configured: {mlflowQuery.data ? String(mlflowQuery.data.configured) : "—"}</p>
+          <p>Reachable: {mlflowQuery.data ? String(mlflowQuery.data.reachable) : "—"}</p>
+          <p>Tracking URI: {mlflowQuery.data?.tracking_uri ?? "—"}</p>
+          <p>{mlflowQuery.data?.message ?? "Waiting for MLflow status."}</p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

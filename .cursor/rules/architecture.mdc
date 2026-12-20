@@ -11,6 +11,9 @@ alwaysApply: true
 - Keep a modular monorepo: `backend/`, `frontend/`, `streamlit_app/`, and `dash_app/`, each client talking only to FastAPI.
 - Model serving goes through the `ModelAdapter` interface. Swap adapters without changing API contracts.
 - If no verified trained artifact is loaded, serve `DemoModelAdapter` with `mode: "demo"` and `research_only: true`.
+- Training, evaluation, and inference share `ml/preprocessing.py` (`224×224×3` RGB, `1/255.0` rescale).
+- Grad-CAM overlays are computed in memory for a loaded convolutional checkpoint. Demo Mode returns `gradcam: null`.
+- MLflow credentials stay in the environment. Registry presence is not clinical validation.
 - Persist prediction metadata only. Never store raw uploaded images on disk or in the database by default.
 - Evaluation endpoints return stored runs or an honest empty state. Never fabricate metrics, model outputs, clinical validation, HIPAA compliance, FDA approval, or GxP certification.
 - Frame every surface as research-only. This workbench is not a diagnostic device.

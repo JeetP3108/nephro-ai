@@ -55,6 +55,9 @@ def _prediction_payload() -> dict[str, object]:
         "latency_ms": 12.5,
         "request_id": "req-1",
         "created_at": NOW,
+        "include_gradcam": False,
+        "gradcam": None,
+        "gradcam_notice": None,
     }
 
 
