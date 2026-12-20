@@ -75,20 +75,23 @@ Phased roadmap for a research-only medical AI exploration and evaluation workben
 - Document the threat model, zero-retention guarantees, and non-clinical boundaries
 - Status: implemented in FastAPI middleware, validators, `docs/SECURITY.md`, and `docs/RESPONSIBLE_AI.md`
 
-## Phase 10 — Docker and GitHub Actions
+## Phase 11 — GitHub Actions CI/CD, Playwright E2E, and `/health` route fix
 
-- Container images for the API and later clients
-- CI for `ruff`, `pytest`, and later frontend checks
-- Production `DATABASE_URL` pointing at PostgreSQL
+- Keep the React System Health route as HTML in Vite and Nginx
+- Keep FastAPI `GET /health` and `GET /ready`, and add same-origin `/api/v1` aliases
+- Playwright E2E against the live API and React workbench
+- CI for Python lint/tests, frontend checks, E2E, and Docker image builds
+- Status: implemented in `.github/workflows/ci.yml` and `frontend/e2e/`
 
-## Phase 11 — Optional documentation-grounded RAG assistant
+## Phase 12 — Dockerfiles, Compose, and deployment guide
 
-- Assistant that answers from project docs, model card, and limitations
-- Must refuse to invent metrics or clinical claims
-- Optional; not required for the core workbench
+- Multi-stage images for FastAPI, React/Nginx, Streamlit, and Dash
+- One-command `docker compose up --build` with PostgreSQL
+- Optional observability and MLflow profiles
+- Status: implemented in service Dockerfiles, `docker-compose.yml`, and `docs/DEPLOYMENT.md`
 
-## Phase 12 — Portfolio packaging
+## Optional later work
 
-- README, demo script, and architecture walkthrough for Full-Stack AI / Associate AI Applications Engineer review
-- Separate implemented features from planned work
+- Documentation-grounded RAG assistant that answers from project docs only
+- Portfolio demo script and review notes that separate implemented vs planned work
 - No fabricated results

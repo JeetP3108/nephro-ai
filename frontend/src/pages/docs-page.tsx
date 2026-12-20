@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const ENDPOINTS = [
   ["GET", "/health", "Liveness probe"],
   ["GET", "/ready", "Database and adapter readiness"],
+  ["GET", "/api/v1/health", "Same-origin liveness alias for the React client"],
+  ["GET", "/api/v1/ready", "Same-origin readiness alias for the React client"],
   ["GET", "/metrics", "Prometheus metrics without image bytes, PII, or raw UUIDs"],
   ["GET", "/api/v1/models", "List registered model versions"],
   ["GET", "/api/v1/models/{id}", "Fetch one model version"],

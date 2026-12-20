@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ interface SheetProps {
 }
 
 export function Sheet({ open, title, onClose, children, className }: SheetProps) {
+  const titleId = useId();
   useEffect(() => {
     if (!open) {
       return;
@@ -39,6 +40,7 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
         type="button"
       />
       <aside
+        aria-labelledby={titleId}
         aria-modal="true"
         className={cn(
           "relative z-10 flex h-full w-full max-w-lg flex-col border-l border-[var(--border)] bg-[var(--card)] shadow-xl",
@@ -47,7 +49,9 @@ export function Sheet({ open, title, onClose, children, className }: SheetProps)
         role="dialog"
       >
         <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="text-sm font-semibold" id={titleId}>
+            {title}
+          </h2>
           <Button aria-label="Close" onClick={onClose} size="icon" variant="ghost">
             <X className="h-4 w-4" />
           </Button>

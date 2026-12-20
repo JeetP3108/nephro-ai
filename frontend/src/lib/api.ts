@@ -93,14 +93,14 @@ async function request<T>(
 }
 
 export async function getHealth(): Promise<HealthResponse> {
-  return request<HealthResponse>("/health");
+  return request<HealthResponse>("/api/v1/health");
 }
 
 export async function getReady(): Promise<ReadyResponse> {
   const headers = new Headers({ "X-Request-ID": createRequestId() });
   let response: Response;
   try {
-    response = await fetch(buildUrl("/ready"), { headers });
+    response = await fetch(buildUrl("/api/v1/ready"), { headers });
   } catch {
     throw new ApiError("Unable to reach the NephroAI API.", { status: 0 });
   }

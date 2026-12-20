@@ -24,7 +24,8 @@ export function HealthPage() {
         <h1 className="text-xl font-semibold">System Health</h1>
         <p className="text-sm text-[var(--muted-foreground)]">
           Live status from GET /health, GET /ready, GET /api/v1/system/stats, and GET
-          /api/v1/system/mlflow.
+          /api/v1/system/mlflow. The React client reads the same probes through
+          /api/v1/health and /api/v1/ready so this page can be opened directly.
         </p>
       </div>
       <ResearchDisclaimer />

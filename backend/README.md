@@ -15,3 +15,5 @@ ruff check .
 ```
 
 `GET /metrics` exposes Prometheus text metrics. `NEPHROAI_RATE_LIMIT_ENABLED` and optional `NEPHROAI_API_KEY` are documented in the repository `.env.example`.
+
+`GET /health` and `GET /ready` remain the process probes. Same-origin React clients use `GET /api/v1/health` and `GET /api/v1/ready` so the UI `/health` route can serve the workbench.

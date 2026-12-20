@@ -37,3 +37,11 @@ Provision the datasource and dashboard from this directory:
 The dashboard visualizes request rate, error rate, p50/p95/p99 inference latency, predictions by label and mode, review-flag rate, and upload validation rejections.
 
 If Grafana runs in a container, point the Prometheus datasource at the host Prometheus URL for that environment. Keep the FastAPI scrape target aligned with wherever the API is listening.
+
+## Docker Compose profile
+
+```bash
+docker compose --profile observability up --build
+```
+
+Compose mounts `observability/prometheus/prometheus.compose.yml` so Prometheus scrapes `backend:8000`. Grafana uses `observability/grafana/provisioning-compose/` and reaches Prometheus at `http://prometheus:9090`. Host-local Prometheus and Grafana keep the original files in this directory.

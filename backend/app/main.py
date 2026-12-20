@@ -80,6 +80,8 @@ def create_app() -> FastAPI:
         expose_headers=["X-Request-ID", "Retry-After"],
     )
     application.include_router(health_router)
+    # Same-origin React clients call these aliases so `/health` can stay a UI route.
+    application.include_router(health_router, prefix="/api/v1")
     application.include_router(metrics_router)
     application.include_router(api_router)
     return application

@@ -17,8 +17,12 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": backendOrigin,
-      "/health": backendOrigin,
-      "/ready": backendOrigin,
+    },
+  },
+  preview: {
+    port: 4173,
+    proxy: {
+      "/api": backendOrigin,
     },
   },
   test: {
@@ -26,5 +30,6 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
     css: true,
+    exclude: ["e2e/**", "node_modules/**", "dist/**"],
   },
 });
